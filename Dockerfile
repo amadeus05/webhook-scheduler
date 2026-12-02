@@ -18,6 +18,7 @@ COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/db/migrations ./dist/db/migrations
+COPY --from=builder /app/src/api/assets ./src/api/assets
 
 USER node
 EXPOSE 8000

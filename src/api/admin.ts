@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import type { AppConfig } from '../config.js';
@@ -83,6 +84,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .topbar h1 {
       margin: 0;
+      min-height: 40px;
       font-size: clamp(22px, 2.2vw, 28px);
       font-weight: 400;
       letter-spacing: -0.02em;
@@ -90,6 +92,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
       align-items: center;
       gap: 12px;
     }
+    .topbar h1.overview-greeting { color: #dddde9; font-family: 'Avenir Next', 'Segoe UI Variable Display', 'Segoe UI Light', sans-serif; font-weight: 300; letter-spacing: -0.025em; gap: 18px; }
+    .overview-avatar { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; object-fit: cover; object-position: center; }
     .topbar-controls { display: flex; align-items: center; gap: 12px; }
     .topbar-controls select, .pagination select {
       appearance: none;
@@ -112,7 +116,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     #new-project, #project-submit { color: #2b1927; }
     #new-project { height: 34px; padding-inline: 12px; }
     .topbar-controls svg { width: 17px; height: 17px; }
-    .overview-title { margin: 0 0 22px; color: #a1a1ba; font-size: 19px; font-weight: 400; }
+    .overview-title { margin: 0 0 22px; color: #9293a8; font-family: 'Avenir Next', 'Segoe UI Variable Display', 'Segoe UI Light', sans-serif; font-size: 19px; font-weight: 350; letter-spacing: -0.02em; }
     .stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -233,6 +237,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .nav-link[aria-current]::before { left: 33%; right: 33%; top: auto; bottom: 0; width: auto; height: 2px; border-radius: 4px 4px 0 0; }
       .container { padding-top: 12px; }
       .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+      .topbar h1.overview-greeting { gap: 10px; }
+      .topbar h1 { min-height: 32px; }
+      .overview-greeting #section-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .overview-avatar { width: 32px; height: 32px; }
       .topbar-controls { gap: 8px; }
       .topbar-controls select { width: 125px; min-width: 0; }
       .card, .stat { padding: 14px; }
@@ -442,7 +450,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
   </nav>
   <main class="container">
     <header class="topbar">
-      <h1 id="section-title">Обзор</h1>
+      <h1 id="section-title" class="overview-greeting"><img id="overview-avatar" class="overview-avatar" alt="" width="40" height="40"><span id="section-name">Hello, Amadeus!</span></h1>
       <div class="topbar-controls">
         <select id="project-status-filter" aria-label="Статус проекта" hidden>
           <option value="all">Все проекты</option>
@@ -455,7 +463,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <div id="load-error" class="error" role="alert"></div>
 
     <section data-panel="overview" aria-labelledby="section-title">
-    <h2 class="overview-title">Проекты и очередь</h2>
+    <h2 class="overview-title">Stats &amp; Analytics</h2>
     <div class="overview-grid">
     <div class="stats">
       <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
@@ -683,7 +691,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
       document.querySelectorAll('[data-panel]').forEach(panel => {
         panel.hidden = panel.dataset.panel !== active.dataset.section;
       });
-      document.getElementById('section-title').textContent = active.textContent.trim();
+      const overview = active.dataset.section === 'overview';
+      document.getElementById('section-title').classList.toggle('overview-greeting', overview);
+      const avatar = document.getElementById('overview-avatar');
+      avatar.hidden = !overview;
+      if (overview && !avatar.hasAttribute('src')) avatar.src = '/admin/avatar';
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('section-name').textContent = overview ? greeting + ', Amadeus!' : active.textContent.trim();
       projectStatusFilter.hidden = active.dataset.section !== 'projects';
     }
 
@@ -1337,6 +1352,11 @@ export function registerAdminRoutes(
 
   app.get('/admin/docs', { preHandler: requireAdmin }, async (_req, reply) => {
     return reply.type('text/html; charset=utf-8').send(DOCS_HTML);
+  });
+
+  app.get('/admin/avatar', { preHandler: requireAdmin }, async (_req, reply) => {
+    const avatar = await readFile(new URL('../../src/api/assets/admin-avatar.jpg', import.meta.url));
+    return reply.type('image/jpeg').header('Cache-Control', 'private, max-age=86400').send(avatar);
   });
 
   app.get('/admin/api/projects', { preHandler: requireAdmin }, async () => {
