@@ -38,7 +38,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     body {
       margin: 0;
       font-family: Inter, system-ui, -apple-system, sans-serif;
-      background: linear-gradient(145deg, var(--bg) 40%, #282944);
+      background: linear-gradient(142deg, #1a1b2d 42%, #22233a 100%);
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
@@ -55,24 +55,31 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .nav-link { position: relative; }
     .nav-link:hover, .nav-link[aria-current] { background: #302b49; color: var(--text); }
     .nav-link[aria-current]::before { content: ''; position: absolute; left: -8px; top: 20%; bottom: 20%; width: 3px; border-radius: 0 4px 4px 0; background: #ffad36; }
-    .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: 44px clamp(18px, 4vw, 60px); }
+    .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: 44px clamp(18px, 4vw, 60px); font-family: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', sans-serif; }
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      margin-bottom: 26px;
+      margin-bottom: 34px;
       flex-wrap: wrap;
     }
     .topbar h1 {
       margin: 0;
-      font-size: clamp(25px, 3vw, 34px);
-      font-weight: 650;
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 400;
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
       gap: 12px;
     }
+    .topbar-controls { display: flex; align-items: center; gap: 12px; }
+    .topbar-controls select { min-width: 145px; height: 36px; padding: 0 10px; border: 1px solid #2a2a43; border-radius: 8px; background: #18192b; color: #bbbcd2; font: inherit; font-size: 12px; }
+    .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
+    #refresh-data { color: #fff; }
+    #new-project, #project-submit { background: linear-gradient(135deg, #ffb13e, #f68b29); }
+    .topbar-controls svg { width: 17px; height: 17px; }
+    .overview-title { margin: 0 0 22px; color: #a1a1ba; font-size: 19px; font-weight: 400; }
     .stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -80,29 +87,28 @@ const ADMIN_HTML = `<!DOCTYPE html>
       margin-bottom: 24px;
     }
     .stat {
-      background: linear-gradient(155deg, #282941, #24263b);
-      border-radius: 14px;
-      padding: 24px 18px;
-      min-height: 174px;
+      background: linear-gradient(155deg, #27283f, #24263b);
+      border-radius: 12px;
+      padding: 23px 16px;
+      min-height: 180px;
     }
-    .stat-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; margin-bottom: 18px; color: #fff; background: #8145a6; }
+    .stat-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; margin-bottom: 25px; color: #fff; background: #993cb2; }
     .stat:nth-child(2) .stat-icon { background: #514599; }
-    .stat:nth-child(3) .stat-icon { background: #a85045; }
-    .stat:nth-child(4) .stat-icon { background: #286a79; }
-    .stat-label { font-size: 13px; color: #d8d7e9; }
+    .stat:nth-child(3) .stat-icon { background: #fa8d73; }
+    .stat:nth-child(4) .stat-icon { background: #7cdeeb; color: #223b55; }
+    .stat-label { font-size: 12px; color: #d8d7e9; }
     .stat-val {
-      font-size: 28px;
-      font-weight: 800;
+      font-size: 22px;
+      font-weight: 500;
       margin-top: 4px;
       color: var(--text);
     }
     .card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid #2e3048;
       border-radius: 14px;
       padding: 22px;
       margin-bottom: 22px;
-      box-shadow: 0 10px 28px rgba(10, 10, 24, 0.15);
     }
     .card-header {
       display: flex;
@@ -114,12 +120,13 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .card h2 {
       margin: 0;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 550;
       letter-spacing: 0.01em;
     }
     .overview-grid { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: 26px; }
     .overview-grid .stats { margin: 0; }
     .overview-grid .card { margin: 0; }
+    .overview-grid #queue-card { background: transparent; border: 0; padding: 0 0 0 12px; }
     .project-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: 28px; color: var(--text); border: 1px solid #454664; border-radius: 20px; background: linear-gradient(145deg, #292943, #222339); box-shadow: 0 28px 90px #10101ccb; }
     .project-dialog::backdrop { background: #111221ba; backdrop-filter: blur(4px); }
     .project-dialog h2 { margin: 0; font-size: 23px; font-weight: 650; }
@@ -130,9 +137,12 @@ const ADMIN_HTML = `<!DOCTYPE html>
     #secret-result { margin-bottom: 18px; }
     .queue-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 12px 0; }
     .queue-row span:first-child { overflow-wrap: anywhere; }
-    .queue-row meter { width: 100%; height: 12px; }
+    .queue-row meter { appearance: none; width: 100%; height: 8px; }
+    .queue-row meter::-webkit-meter-bar { background: #303149; border: none; border-radius: 8px; }
+    .queue-row meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #72cbdc, #8364d4); border-radius: 8px; }
     @media (max-width: 1180px) {
       .overview-grid { grid-template-columns: minmax(0, 1fr); }
+      .overview-grid #queue-card { padding-left: 0; }
     }
     @media (max-width: 700px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -169,10 +179,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
       border-radius: 8px;
       border: 0;
       cursor: pointer;
-      font-weight: 700;
+      font-family: inherit;
+      font-weight: 550;
       font-size: 13px;
-      background: linear-gradient(135deg, #ffb239, #fa8a22);
-      color: #281724;
+      background: linear-gradient(135deg, #fb967a, #ff795f);
+      color: #24182a;
       transition: transform 0.1s, box-shadow 0.2s, filter 0.2s;
       white-space: nowrap;
     }
@@ -307,14 +318,25 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-nav-icon="docs"></span>API</a>
   </nav>
   <main class="container">
-    <header class="topbar"><h1 id="section-title">Обзор</h1><button id="refresh-data" type="button" class="secondary">Обновить данные</button></header>
+    <header class="topbar">
+      <h1 id="section-title">Обзор</h1>
+      <div class="topbar-controls">
+        <select id="project-status-filter" aria-label="Статус проекта" hidden>
+          <option value="all">Все проекты</option>
+          <option value="active">Активные</option>
+          <option value="disabled">Отключённые</option>
+        </select>
+        <button id="refresh-data" type="button" data-icon="refresh" title="Обновить данные" aria-label="Обновить данные"></button>
+      </div>
+    </header>
     <div id="load-error" class="error" role="alert"></div>
 
     <section id="overview" data-panel aria-labelledby="section-title">
+    <h2 class="overview-title">Проекты и очередь</h2>
     <div class="overview-grid">
     <div class="stats">
-      <div class="stat"><div class="stat-icon" data-icon="folder"></div><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
-      <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Активные проекты</div><div class="stat-val" id="stat-active">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="activity"></div><div class="stat-label">Активные проекты</div><div class="stat-val" id="stat-active">—</div></div>
       <div class="stat"><div class="stat-icon" data-icon="clock"></div><div class="stat-label">Задачи в ожидании</div><div class="stat-val" id="stat-pending">—</div></div>
       <div class="stat"><div class="stat-icon" data-icon="docs"></div><div class="stat-label">Всего задач</div><div class="stat-val" id="stat-total">—</div></div>
     </div>
@@ -413,6 +435,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     const projectDialog = document.getElementById('project-dialog');
     const projectSubmit = document.getElementById('project-submit');
     const cancelEdit = document.getElementById('cancel-edit');
+    const projectStatusFilter = document.getElementById('project-status-filter');
     let editingId = null;
     let projects = [];
     const jobsLimit = document.getElementById('jobs-limit');
@@ -440,6 +463,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     const icons = {
       bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
+      activity: '<path d="M3 12h4l3-6 4 12 3-6h4"/>',
+      refresh: '<path d="M20 7v5h-5M4 17v-5h5M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/>',
       folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
       docs: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>',
@@ -480,6 +505,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         panel.hidden = panel.id !== active.dataset.section;
       });
       document.getElementById('section-title').textContent = active.textContent.trim();
+      projectStatusFilter.hidden = active.dataset.section !== 'projects';
     }
 
     window.addEventListener('hashchange', showSection);
@@ -545,8 +571,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
         '<div class="queue-row"><span>' + escapeHtml(p.name) + '</span><meter aria-label="Задач в ожидании" min="0" max="' + queued[0].pending_jobs + '" value="' + p.pending_jobs + '"></meter><span class="mono">' + p.pending_jobs + '</span></div>'
       ).join('') || '<p class="muted">Нет задач в ожидании</p>';
 
+      renderProjects();
+    }
+
+    function renderProjects() {
+      const status = projectStatusFilter.value;
+      const visibleProjects = projects.filter(p => status === 'all' || p.enabled === (status === 'active'));
       const tbody = document.getElementById('projects-body');
-      tbody.innerHTML = projects.map(p => \`
+      tbody.innerHTML = visibleProjects.map(p => \`
         <tr>
           <td>
             <strong>\${escapeHtml(p.name)}</strong>
@@ -565,8 +597,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
             </div>
           </td>
         </tr>
-      \`).join('') || '<tr><td colspan="6" class="muted">Проектов пока нет</td></tr>';
+      \`).join('') || '<tr><td colspan="6" class="muted">' + (status === 'all' ? 'Проектов пока нет' : 'Нет проектов с выбранным статусом') + '</td></tr>';
     }
+
+    projectStatusFilter.addEventListener('change', renderProjects);
 
     async function loadJobs(page = jobsPage) {
       const request = ++jobsRequest;
