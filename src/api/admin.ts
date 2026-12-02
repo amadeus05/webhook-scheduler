@@ -184,9 +184,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-project-bottom { grid-column: 1 / -1; margin-top: 7px; min-height: 29px; flex-wrap: wrap; }
     .analytics-project-bottom .muted { color: #9295ae; font-size: 12px; }
     .analytics-project-bottom strong { color: #fff; font-weight: 600; font-size: 16px; }
-    .analytics-project-bottom a { display: inline-grid; place-items: center; min-width: 88px; min-height: 29px; padding: 3px 10px; border-radius: 9px; background: #37394c; color: #b7b9cb; text-decoration: none; font-size: 11px; font-weight: 500; }
-    .analytics-project-bottom a:hover { background: #44465b; }
-    .analytics-project--featured .analytics-project-bottom a { background: #fe971a; color: #fff8ec; }
+    .analytics-project-bottom a { display: inline-grid; place-items: center; min-width: 88px; min-height: 29px; padding: 3px 10px; border: 1px solid #b4b5c9; border-radius: 9px; background: #25263b; color: #9295ae; text-decoration: none; font-size: 11px; font-weight: 500; }
+    .analytics-project-bottom a:hover { background: #303149; color: #c7c9d9; }
+    .analytics-project--featured .analytics-project-bottom a { background: #fe971a; color: #fff8ec; border-color: transparent; }
     .analytics-project--featured .analytics-project-bottom a:hover { background: #eb8510; }
     .analytics-status-icon { width: 24px; height: 20px; display: grid; place-items: center; flex: none; color: #a39ebd; }
     .analytics-status-icon svg { width: 17px; height: 17px; }
