@@ -101,7 +101,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .topbar h1.overview-greeting { color: #dddde9; font-weight: 300; letter-spacing: -0.025em; gap: 18px; }
     .overview-avatar { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; object-fit: cover; object-position: center; }
     .topbar-controls { display: flex; align-items: center; gap: 12px; }
-    .topbar-controls select, .pagination select {
+    .topbar-controls select, .pagination select, .analytics-chart select {
       appearance: none;
       border: 0;
       background: #18192b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3.5 4.8 2.5-2.5 2.5 2.5m-5 2.4L6 9.7l2.5-2.5' fill='none' stroke='%23a9aac4' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 11px center / 12px 12px no-repeat;
@@ -116,7 +116,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       border-radius: 8px;
       font-size: 12px;
     }
-    .topbar-controls select:focus-visible, .pagination select:focus-visible { outline: 2px solid #a08bdc; outline-offset: 2px; }
+    .topbar-controls select:focus-visible, .pagination select:focus-visible, .analytics-chart select:focus-visible { outline: 2px solid #a08bdc; outline-offset: 2px; }
     .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
     #refresh-data { color: #fff; }
     #new-project, #project-submit { color: #2b1927; }
@@ -174,7 +174,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-chart { min-width: 0; }
     .analytics-chart > .card-header { margin-bottom: 10px; }
     .analytics-chart h3 { margin: 0; font-size: 15px; font-weight: 600; }
-    .analytics-chart select { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; color: var(--text); background: #1b1c30; font: inherit; font-size: 12px; }
+    .analytics-chart select { height: 30px; padding: 0 29px 0 10px; border-radius: 7px; font-size: 12px; }
     #analytics-created { height: 145px; }
     #analytics-delivered, #analytics-failed { height: 55px; margin-top: 8px; }
     .trend-plot { display: block; width: 100%; height: 100%; }
