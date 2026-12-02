@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import type { AppConfig } from '../config.js';
 import { createProject, rotateProjectApiKey } from '../services/projects.js';
+import { validateCallbackUrl } from '../security/url.js';
 import type { DeliveryWorker } from '../worker/delivery.js';
 
 function timingSafeEqualStr(a: string, b: string): boolean {
@@ -259,7 +260,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       font-size: 12px;
       word-break: break-all;
     }
-    .actions { display: flex; gap: 8px; flex-wrap: nowrap; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
     .error { color: #ff6aa8; font-size: 13px; margin-top: 10px; }
@@ -286,7 +287,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>Новый проект</h2></div>
+      <div class="card-header"><h2 id="project-form-title">Новый проект</h2></div>
       <form id="create-form">
         <div class="form-row">
           <div>
@@ -301,7 +302,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
             <label>Типы задач (через запятую)</label>
             <input name="allowedTypes" placeholder="steply.timer, steply.reminder" required />
           </div>
-          <button type="submit">Создать</button>
+          <button type="submit" id="project-submit">Создать</button>
+          <button type="button" id="cancel-edit" class="secondary" hidden>Отмена</button>
         </div>
       </form>
       <div id="create-error" class="error"></div>
@@ -310,6 +312,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     <div class="card">
       <div class="card-header"><h2>Проекты</h2></div>
+      <div id="project-error" class="error" role="alert"></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -348,6 +351,29 @@ const ADMIN_HTML = `<!DOCTYPE html>
   </div>
 
   <script>
+    const projectForm = document.getElementById('create-form');
+    const projectSubmit = document.getElementById('project-submit');
+    const cancelEdit = document.getElementById('cancel-edit');
+    let editingId = null;
+    let projects = [];
+
+    function escapeHtml(value) {
+      const element = document.createElement('span');
+      element.textContent = value;
+      return element.innerHTML;
+    }
+
+    function resetProjectForm() {
+      editingId = null;
+      projectForm.reset();
+      document.getElementById('project-form-title').textContent = 'Новый проект';
+      projectSubmit.textContent = 'Создать';
+      cancelEdit.hidden = true;
+      document.getElementById('create-error').textContent = '';
+    }
+
+    cancelEdit.addEventListener('click', resetProjectForm);
+
     function copyText(text, btn) {
       navigator.clipboard.writeText(text).then(() => {
         const prev = btn.textContent;
@@ -359,7 +385,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     function showSecret(title, apiKey, webhookSecret) {
       const box = document.getElementById('secret-result');
       box.style.display = 'block';
-      box.innerHTML = '<strong>' + title + '</strong> <span class="muted">(сохраните сейчас — больше не покажется)</span>'
+      box.innerHTML = '<strong>' + escapeHtml(title) + '</strong> <span class="muted">(сохраните сейчас — больше не покажется)</span>'
         + '<div class="secret-line"><span>API Key: ' + apiKey + '</span><button class="sm secondary" onclick="copyText(\\'' + apiKey + '\\', this)">Копировать</button></div>'
         + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\', this)">Копировать</button></div>' : '');
     }
@@ -373,7 +399,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     async function loadProjects() {
       const data = await api('/admin/api/projects');
-      const projects = data.projects || [];
+      projects = data.projects || [];
       document.getElementById('stat-projects').textContent = projects.length;
       document.getElementById('stat-active').textContent = projects.filter(p => p.enabled).length;
       document.getElementById('stat-pending').textContent = projects.reduce((s, p) => s + p.pending_jobs, 0);
@@ -383,17 +409,19 @@ const ADMIN_HTML = `<!DOCTYPE html>
       tbody.innerHTML = projects.map(p => \`
         <tr>
           <td>
-            <strong>\${p.name}</strong>
+            <strong>\${escapeHtml(p.name)}</strong>
             <div class="mono muted">\${p.id.slice(0, 8)}…</div>
           </td>
-          <td class="mono">\${p.callback_url}</td>
-          <td>\${p.allowed_types.map(t => '<span class="tag">' + t + '</span>').join('')}</td>
+          <td class="mono">\${escapeHtml(p.callback_url)}</td>
+          <td>\${p.allowed_types.map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('')}</td>
           <td><span class="badge \${p.enabled ? 'ok' : 'off'}">\${p.enabled ? 'active' : 'disabled'}</span></td>
           <td class="mono">\${p.pending_jobs} / \${p.total_jobs}</td>
           <td>
             <div class="actions">
               <button class="sm secondary" onclick="toggleProject('\${p.id}')">\${p.enabled ? 'Отключить' : 'Включить'}</button>
-              <button class="sm danger" onclick="rotateKey('\${p.id}', '\${p.name}')">Новый ключ</button>
+              <button class="sm danger" onclick="rotateKey('\${p.id}')">Новый ключ</button>
+              <button class="sm secondary" onclick="editProject('\${p.id}')">Редактировать</button>
+              <button class="sm danger" onclick="deleteProject('\${p.id}', this)">Удалить</button>
             </div>
           </td>
         </tr>
@@ -408,8 +436,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
         return \`
           <tr>
             <td class="mono muted">\${j.id.slice(0, 8)}…</td>
-            <td>\${j.project_name}</td>
-            <td><span class="tag">\${j.type}</span></td>
+            <td>\${escapeHtml(j.project_name)}</td>
+            <td><span class="tag">\${escapeHtml(j.type)}</span></td>
             <td><span class="badge \${cls}">\${j.status}</span></td>
             <td class="mono">\${j.attempt_count} / \${j.max_attempts}</td>
             <td class="mono muted">\${new Date(j.run_at).toISOString().replace('T', ' ').slice(0, 19)}</td>
@@ -427,7 +455,39 @@ const ADMIN_HTML = `<!DOCTYPE html>
       await loadProjects();
     }
 
-    async function rotateKey(id, name) {
+    function editProject(id) {
+      const project = projects.find(p => p.id === id);
+      if (!project || projectSubmit.disabled) return;
+      resetProjectForm();
+      editingId = id;
+      document.getElementById('project-form-title').textContent = 'Редактировать проект';
+      projectForm.elements.namedItem('name').value = project.name;
+      projectForm.elements.namedItem('callbackUrl').value = project.callback_url;
+      projectForm.elements.namedItem('allowedTypes').value = project.allowed_types.join(', ');
+      projectSubmit.textContent = 'Сохранить';
+      cancelEdit.hidden = false;
+      projectForm.elements.namedItem('name').focus();
+    }
+
+    async function deleteProject(id, button) {
+      const project = projects.find(p => p.id === id);
+      if (!project || !confirm('Удалить проект «' + project.name + '» вместе со всеми его задачами и историей попыток?')) return;
+      const error = document.getElementById('project-error');
+      error.textContent = '';
+      button.disabled = true;
+      try {
+        await api('/admin/api/projects/' + id, { method: 'DELETE' });
+        if (editingId === id) resetProjectForm();
+        await loadAll();
+      } catch (err) {
+        error.textContent = err.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function rotateKey(id) {
+      const name = projects.find(p => p.id === id)?.name;
       if (!confirm('Перевыпустить API-ключ для проекта ' + name + '? Старый ключ перестанет работать.')) return;
       const data = await api('/admin/api/projects/' + id + '/rotate-key', { method: 'POST' });
       showSecret('Новый API-ключ для ' + name, data.apiKey, null);
@@ -440,9 +500,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const fd = new FormData(e.target);
       const allowedTypes = String(fd.get('allowedTypes') || '')
         .split(',').map(s => s.trim()).filter(Boolean);
+      const id = editingId;
+      projectSubmit.disabled = cancelEdit.disabled = true;
       try {
-        const data = await api('/admin/api/projects', {
-          method: 'POST',
+        const data = await api('/admin/api/projects' + (id ? '/' + id : ''), {
+          method: id ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             name: fd.get('name'),
@@ -450,11 +512,13 @@ const ADMIN_HTML = `<!DOCTYPE html>
             allowedTypes,
           }),
         });
-        showSecret('Проект ' + data.project.name + ' создан', data.apiKey, data.webhookSecret);
-        e.target.reset();
-        await loadProjects();
+        if (!id) showSecret('Проект ' + data.project.name + ' создан', data.apiKey, data.webhookSecret);
+        resetProjectForm();
+        await loadAll();
       } catch (err) {
         errEl.textContent = err.message;
+      } finally {
+        projectSubmit.disabled = cancelEdit.disabled = false;
       }
     });
 
@@ -810,6 +874,51 @@ export function registerAdminRoutes(
         error: err instanceof Error ? err.message : 'Failed to create project',
       });
     }
+  });
+
+  const projectMutation = {
+    preHandler: requireAdmin,
+    schema: {
+      params: {
+        type: 'object', required: ['id'],
+        properties: { id: { type: 'string', format: 'uuid' } },
+      },
+    },
+  };
+
+  app.patch<{ Params: { id: string } }>('/admin/api/projects/:id', projectMutation, async (request, reply) => {
+    const body = request.body as { name?: unknown; callbackUrl?: unknown; allowedTypes?: unknown } | null;
+    if (typeof body?.name !== 'string' || !body.name.trim() ||
+        typeof body.callbackUrl !== 'string' || !Array.isArray(body.allowedTypes) ||
+        !body.allowedTypes.length || body.allowedTypes.some(type => typeof type !== 'string' || !type.trim())) {
+      return reply.code(400).send({ error: 'Укажите название, Callback URL и хотя бы один тип задач' });
+    }
+    const callbackUrl = body.callbackUrl.trim();
+    try {
+      validateCallbackUrl(callbackUrl, config.allowPrivateCallbacks);
+    } catch (err) {
+      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Invalid callback URL' });
+    }
+    try {
+      const result = await pool.query(
+        `UPDATE projects SET name = $1, callback_url = $2, allowed_types = $3 WHERE id = $4
+         RETURNING id, name, callback_url, allowed_types, enabled`,
+        [body.name.trim(), callbackUrl, body.allowedTypes.map(type => type.trim()), request.params.id]
+      );
+      if (!result.rowCount) return reply.code(404).send({ error: 'Проект не найден' });
+      return { project: result.rows[0] };
+    } catch (err) {
+      if (err instanceof Error && 'code' in err && err.code === '23505') {
+        return reply.code(409).send({ error: 'Проект с таким названием уже существует' });
+      }
+      throw err;
+    }
+  });
+
+  app.delete<{ Params: { id: string } }>('/admin/api/projects/:id', projectMutation, async (request, reply) => {
+    const result = await pool.query('DELETE FROM projects WHERE id = $1', [request.params.id]);
+    if (!result.rowCount) return reply.code(404).send({ error: 'Проект не найден' });
+    return reply.code(204).send();
   });
 
   app.post('/admin/api/projects/:id/toggle', { preHandler: requireAdmin }, async (request, reply) => {
