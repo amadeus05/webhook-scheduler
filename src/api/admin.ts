@@ -457,7 +457,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
   </nav>
   <main class="container">
     <header class="topbar">
-      <h1 id="section-title" class="overview-greeting"><img id="overview-avatar" class="overview-avatar" alt="" width="40" height="40"><span id="section-name">Hello, Amadeus!</span></h1>
+      <h1 id="section-title" class="overview-greeting"><img id="overview-avatar" class="overview-avatar" alt="" width="40" height="40"><span id="section-name">Добро пожаловать, сэр!</span></h1>
       <div class="topbar-controls">
         <select id="project-status-filter" aria-label="Статус проекта" hidden>
           <option value="all">Все проекты</option>
@@ -703,9 +703,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const avatar = document.getElementById('overview-avatar');
       avatar.hidden = !overview;
       if (overview && !avatar.hasAttribute('src')) avatar.src = '/admin/avatar';
-      const hour = new Date().getHours();
-      const greeting = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
-      document.getElementById('section-name').textContent = overview ? greeting + ', Amadeus!' : active.textContent.trim();
+      document.getElementById('section-name').textContent = overview ? 'Добро пожаловать, сэр!' : active.textContent.trim();
       projectStatusFilter.hidden = active.dataset.section !== 'projects';
     }
 
