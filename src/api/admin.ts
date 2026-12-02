@@ -300,9 +300,35 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .icon-button svg { width: 16px; height: 16px; }
     .icon-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-    .pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 16px; }
-    .pagination select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px; }
-    .pagination button:disabled { opacity: 0.45; cursor: default; }
+    .container:has(#jobs-panel:not([hidden])) { height: 100dvh; display: flex; flex-direction: column; padding-block: 26px 20px; }
+    .container:has(#jobs-panel:not([hidden])) .topbar { flex: none; margin-bottom: 16px; }
+    #load-error:empty, #jobs-error:empty { display: none; }
+    #jobs-panel:not([hidden]), .jobs-card { display: flex; flex-direction: column; min-height: 0; }
+    .jobs-card { margin-bottom: 0; padding: 14px 18px 0; }
+    .jobs-card .card-header { margin-bottom: 10px; flex-wrap: wrap; gap: 5px 14px; }
+    #jobs-fixture-notice { margin: 0; font-size: 12px; }
+    .jobs-table-wrap { overflow: auto; }
+    .jobs-card th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+    .jobs-card td, .jobs-card th { padding: 5px 10px; white-space: nowrap; }
+    .jobs-card .badge, .jobs-card .tag { margin: 0; padding-block: 2px; }
+    .pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 12px; flex: none; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12px; }
+    .pagination-pages, .pagination-numbers, .pagination-size { display: flex; align-items: center; gap: 4px; }
+    .pagination-size { justify-self: end; gap: 7px; }
+    .pagination-size label { margin: 0; white-space: nowrap; }
+    .pagination select { height: 30px; padding: 0 5px; background: #1b1c30; color: var(--text); border: 1px solid var(--border); border-radius: 7px; font: inherit; }
+    .pagination button { min-width: 28px; height: 28px; padding: 0 5px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; }
+    .pagination button:hover:not(:disabled), .pagination button[aria-current] { background: #393251; border-color: #635381; color: var(--text); }
+    .pagination button:disabled { opacity: 0.4; cursor: default; }
+    .pagination-gap { color: var(--muted); text-align: center; min-width: 14px; }
+    @media (max-width: 760px) {
+      .pagination { grid-template-columns: 1fr auto; }
+      .pagination-pages { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+    }
+    @media (max-width: 580px) {
+      .shell:has(#jobs-panel:not([hidden])) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+      .container:has(#jobs-panel:not([hidden])) { height: auto; min-height: 0; padding-block: 12px; }
+      .jobs-card { padding-inline: 10px; }
+    }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
     .error { color: #ff6aa8; font-size: 13px; margin-top: 10px; }
@@ -331,7 +357,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </header>
     <div id="load-error" class="error" role="alert"></div>
 
-    <section id="overview" data-panel aria-labelledby="section-title">
+    <section data-panel="overview" aria-labelledby="section-title">
     <h2 class="overview-title">Проекты и очередь</h2>
     <div class="overview-grid">
     <div class="stats">
@@ -347,7 +373,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
     </section>
 
-    <section id="projects" data-panel aria-labelledby="section-title" hidden>
+    <section data-panel="projects" aria-labelledby="section-title" hidden>
     <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-form-title">
       <div class="card-header"><h2 id="project-form-title">Новый проект</h2></div>
       <form id="create-form">
@@ -396,11 +422,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
 
     </section>
-    <section id="jobs" data-panel aria-labelledby="section-title" hidden>
-    <div class="card">
-      <div class="card-header"><h2>Последние задачи</h2></div>
-      <p id="jobs-fixture-notice" class="muted" hidden>Предпросмотр · 100 тестовых задач</p>
-      <div class="table-wrap">
+    <section id="jobs-panel" data-panel="jobs" aria-labelledby="section-title" hidden>
+    <div class="card jobs-card">
+      <div class="card-header"><h2>Последние задачи</h2><p id="jobs-fixture-notice" class="muted" hidden>Предпросмотр · 100 тестовых задач</p></div>
+      <div id="jobs-table-wrap" class="table-wrap jobs-table-wrap" tabindex="0" aria-label="Таблица задач">
         <table>
           <thead>
             <tr>
@@ -416,13 +441,16 @@ const ADMIN_HTML = `<!DOCTYPE html>
         </table>
       </div>
       <nav class="pagination" aria-label="Страницы задач">
-        <label for="jobs-limit">Строк на странице</label>
-        <select id="jobs-limit">
-          <option>10</option><option>25</option><option selected>50</option><option>100</option>
-        </select>
-        <button id="jobs-prev" class="sm secondary" type="button" disabled>Назад</button>
         <span id="jobs-page" class="muted" aria-live="polite"></span>
-        <button id="jobs-next" class="sm secondary" type="button" disabled>Вперёд</button>
+        <div class="pagination-pages">
+          <button id="jobs-prev" type="button" aria-label="Предыдущая страница" title="Предыдущая страница" disabled>‹</button>
+          <div id="jobs-page-numbers" class="pagination-numbers"></div>
+          <button id="jobs-next" type="button" aria-label="Следующая страница" title="Следующая страница" disabled>›</button>
+        </div>
+        <div class="pagination-size">
+          <label for="jobs-limit">Строк на странице</label>
+          <select id="jobs-limit"><option>10</option><option>25</option><option>50</option><option>100</option></select>
+        </div>
       </nav>
       <div id="jobs-error" class="error" role="alert"></div>
     </div>
@@ -441,6 +469,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     const jobsLimit = document.getElementById('jobs-limit');
     const jobsPrev = document.getElementById('jobs-prev');
     const jobsNext = document.getElementById('jobs-next');
+    const jobsPageNumbers = document.getElementById('jobs-page-numbers');
     let jobsPage = 1;
     let jobsLastPage = 1;
     let jobsRequest = 0;
@@ -502,7 +531,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         else link.removeAttribute('aria-current');
       });
       document.querySelectorAll('[data-panel]').forEach(panel => {
-        panel.hidden = panel.id !== active.dataset.section;
+        panel.hidden = panel.dataset.panel !== active.dataset.section;
       });
       document.getElementById('section-title').textContent = active.textContent.trim();
       projectStatusFilter.hidden = active.dataset.section !== 'projects';
@@ -602,12 +631,28 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     projectStatusFilter.addEventListener('change', renderProjects);
 
+    function renderJobPages(page, lastPage) {
+      const pages = lastPage <= 7
+        ? Array.from({ length: lastPage }, (_, i) => i + 1)
+        : [...new Set([1, ...Array.from({ length: 5 }, (_, i) => Math.min(Math.max(page - 2, 2), lastPage - 5) + i), lastPage])];
+      const restoreFocus = jobsPageNumbers.contains(document.activeElement);
+      jobsPageNumbers.innerHTML = pages.map((number, i) => {
+        const gap = i > 0 && number - pages[i - 1] > 1 ? '<span class="pagination-gap" aria-hidden="true">…</span>' : '';
+        return gap + '<button type="button" data-page="' + number + '" aria-label="Страница ' + number + '"' +
+          (number === page ? ' aria-current="page"' : '') + '>' + number + '</button>';
+      }).join('');
+      if (restoreFocus) jobsPageNumbers.querySelector('[aria-current]').focus();
+      jobsPrev.disabled = page <= 1;
+      jobsNext.disabled = page >= lastPage;
+    }
+
     async function loadJobs(page = jobsPage) {
       const request = ++jobsRequest;
       const limit = Number(jobsLimit.value);
       const error = document.getElementById('jobs-error');
       error.textContent = '';
       jobsPrev.disabled = jobsNext.disabled = true;
+      jobsPageNumbers.setAttribute('aria-busy', 'true');
       let data;
       try {
         data = fixtureJobs
@@ -618,16 +663,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
         if (page > lastPage) return loadJobs(lastPage);
         jobsPage = page;
         jobsLastPage = lastPage;
-        jobsPrev.disabled = page <= 1;
-        jobsNext.disabled = page >= lastPage;
-        document.getElementById('jobs-page').textContent = page + ' / ' + lastPage + ' · Всего: ' + data.total;
+        renderJobPages(page, lastPage);
+        const first = data.total ? (page - 1) * limit + 1 : 0;
+        const last = Math.min(page * limit, data.total);
+        document.getElementById('jobs-page').textContent = data.total ? first + '–' + last + ' из ' + data.total : '0 задач';
       } catch (err) {
         if (request === jobsRequest) {
           error.textContent = err.message;
-          jobsPrev.disabled = jobsPage <= 1;
-          jobsNext.disabled = jobsPage >= jobsLastPage;
+          renderJobPages(jobsPage, jobsLastPage);
         }
         return;
+      } finally {
+        if (request === jobsRequest) jobsPageNumbers.removeAttribute('aria-busy');
       }
       const tbody = document.getElementById('jobs-body');
       tbody.innerHTML = (data.jobs || []).map(j => {
@@ -643,11 +690,16 @@ const ADMIN_HTML = `<!DOCTYPE html>
           </tr>
         \`;
       }).join('') || '<tr><td colspan="6" class="muted">Задач пока нет</td></tr>';
+      document.getElementById('jobs-table-wrap').scrollTop = 0;
     }
 
     jobsLimit.addEventListener('change', () => loadJobs(1));
     jobsPrev.addEventListener('click', () => loadJobs(jobsPage - 1));
     jobsNext.addEventListener('click', () => loadJobs(jobsPage + 1));
+    jobsPageNumbers.addEventListener('click', event => {
+      const button = event.target.closest('button[data-page]');
+      if (button && Number(button.dataset.page) !== jobsPage) void loadJobs(Number(button.dataset.page));
+    });
 
     async function loadAll() {
       await Promise.all([loadProjects(), loadJobs()]);
