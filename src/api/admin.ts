@@ -21,13 +21,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
   <title>schedule-ms · Admin</title>
   <style>
     :root {
-      --bg: #05050a;
-      --surface: rgba(13, 17, 30, 0.85);
-      --surface-2: rgba(22, 29, 49, 0.9);
-      --border: rgba(0, 240, 255, 0.18);
-      --text: #eef6ff;
-      --muted: #7e8da6;
-      --cyan: #00f0ff;
+      color-scheme: dark;
+      --bg: #191a2b;
+      --surface: #24263c;
+      --surface-2: #2e304c;
+      --border: #393b55;
+      --text: #f4f2ff;
+      --muted: #a9aac4;
+      --cyan: #9cdfea;
       --pink: #ff2a85;
       --violet: #a855f7;
       --green: #00ff9d;
@@ -37,16 +38,21 @@ const ADMIN_HTML = `<!DOCTYPE html>
     body {
       margin: 0;
       font-family: Inter, system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(circle at 10% 0%, rgba(0, 240, 255, 0.12) 0%, transparent 38%),
-        radial-gradient(circle at 90% 10%, rgba(255, 42, 133, 0.11) 0%, transparent 40%),
-        var(--bg);
+      background: linear-gradient(145deg, var(--bg) 40%, #282944);
       color: var(--text);
-      padding: 32px 24px;
       line-height: 1.5;
       min-height: 100vh;
     }
-    .container { max-width: 1180px; margin: 0 auto; }
+    .shell { display: grid; grid-template-columns: 88px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; background: #1b1c2e; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 8px; }
+    .brand, .nav-icon { display: grid; place-items: center; }
+    .brand { width: 44px; height: 44px; border-radius: 14px; background: #59478b; color: #ffd29c; margin-bottom: 30px; }
+    .nav-link { width: 100%; padding: 8px 2px; border-radius: 10px; color: var(--muted); text-align: center; text-decoration: none; font-size: 11px; }
+    .nav-icon { height: 25px; margin-bottom: 3px; }
+    .nav-icon svg, .brand svg, .stat-icon svg { width: 20px; height: 20px; }
+    .nav-link:hover, .nav-link[aria-current] { background: #302b49; color: var(--text); }
+    .nav-link[aria-current] .nav-icon { color: #ffad76; }
+    .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: 44px clamp(18px, 4vw, 60px); }
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -57,26 +63,16 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .topbar h1 {
       margin: 0;
-      font-size: 24px;
-      font-weight: 800;
+      font-size: clamp(25px, 3vw, 34px);
+      font-weight: 650;
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
       gap: 12px;
-      text-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
     }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 12px var(--green), 0 0 24px var(--green);
-      display: inline-block;
-    }
-    .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 24px;
     }
@@ -84,17 +80,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.04);
-      backdrop-filter: blur(10px);
+      padding: 20px;
     }
-    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; margin-bottom: 18px; color: #fff; background: #8145a6; }
+    .stat:nth-child(2) .stat-icon { background: #514599; }
+    .stat:nth-child(3) .stat-icon { background: #a85045; }
+    .stat:nth-child(4) .stat-icon { background: #286a79; }
+    .stat-label { font-size: 13px; color: var(--muted); }
     .stat-val {
       font-size: 28px;
       font-weight: 800;
       margin-top: 4px;
-      color: var(--cyan);
-      text-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+      color: var(--text);
     }
     .card {
       background: var(--surface);
@@ -102,8 +99,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       border-radius: 14px;
       padding: 22px;
       margin-bottom: 22px;
-      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(10, 10, 24, 0.15);
     }
     .card-header {
       display: flex;
@@ -120,12 +116,25 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .form-row {
       display: grid;
-      grid-template-columns: 1fr 1.4fr 1.2fr auto;
+      grid-template-columns: 1fr 1.4fr 1.2fr;
       gap: 12px;
       align-items: end;
     }
+    .form-actions { display: flex; gap: 8px; grid-column: 1 / -1; }
+    .queue-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 12px 0; }
+    .queue-row span:first-child { overflow-wrap: anywhere; }
+    .queue-row meter { width: 100%; height: 12px; }
     @media (max-width: 860px) {
       .form-row { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { height: auto; z-index: 1; flex-direction: row; gap: 4px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--border); }
+      .brand { display: none; }
+      .container { padding-top: 24px; }
+      .card, .stat { padding: 14px; }
+      .queue-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
     }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
     input {
@@ -152,15 +161,13 @@ const ADMIN_HTML = `<!DOCTYPE html>
       cursor: pointer;
       font-weight: 700;
       font-size: 13px;
-      background: linear-gradient(135deg, var(--cyan), #3b82f6);
-      color: #030712;
-      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+      background: #ffac79;
+      color: #251b29;
       transition: transform 0.1s, box-shadow 0.2s, filter 0.2s;
       white-space: nowrap;
     }
     button:hover {
       filter: brightness(1.1);
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
     }
     button:active { transform: translateY(1px); }
     button.sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 6px; }
@@ -281,25 +288,32 @@ const ADMIN_HTML = `<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="topbar">
-      <div>
-        <h1><span class="dot"></span> schedule-ms</h1>
-        <p class="subtitle">Панель управления проектами, ключами и очередью вебхуков</p>
-      </div>
-      <div style="display:flex; gap:10px;">
-        <a href="/admin/docs" style="text-decoration:none;"><button type="button" class="secondary">Документация API</button></a>
-        <button class="secondary" onclick="loadAll()">Обновить данные</button>
-      </div>
-    </div>
+  <div class="shell">
+  <nav class="sidebar" aria-label="Разделы панели">
+    <span class="brand" data-icon="bolt" title="Webhook Scheduler"></span>
+    <a class="nav-link" data-section="overview" href="#overview" aria-current="page"><span class="nav-icon" data-icon="overview"></span>Обзор</a>
+    <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-icon="folder"></span>Проекты</a>
+    <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-icon="clock"></span>Задачи</a>
+    <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-icon="docs"></span>API</a>
+  </nav>
+  <main class="container">
+    <header class="topbar"><h1 id="section-title">Обзор</h1><button id="refresh-data" type="button" class="secondary">Обновить данные</button></header>
+    <div id="load-error" class="error" role="alert"></div>
 
+    <section id="overview" data-panel aria-labelledby="section-title">
     <div class="stats">
-      <div class="stat"><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
-      <div class="stat"><div class="stat-label">Активных</div><div class="stat-val" id="stat-active">—</div></div>
-      <div class="stat"><div class="stat-label">В очереди (pending)</div><div class="stat-val" id="stat-pending">—</div></div>
-      <div class="stat"><div class="stat-label">Всего задач</div><div class="stat-val" id="stat-total">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="folder"></div><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Активные проекты</div><div class="stat-val" id="stat-active">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="clock"></div><div class="stat-label">Задачи в ожидании</div><div class="stat-val" id="stat-pending">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="docs"></div><div class="stat-label">Всего задач</div><div class="stat-val" id="stat-total">—</div></div>
     </div>
+    <div class="card" id="queue-card" hidden>
+      <div class="card-header"><h2>Задачи в ожидании по проектам</h2><a href="#jobs" class="muted">Все задачи</a></div>
+      <div id="queue-overview"></div>
+    </div>
+    </section>
 
+    <section id="projects" data-panel aria-labelledby="section-title" hidden>
     <div class="card">
       <div class="card-header"><h2 id="project-form-title">Новый проект</h2></div>
       <form id="create-form">
@@ -316,8 +330,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
             <label>Типы задач (через запятую)</label>
             <input name="allowedTypes" placeholder="steply.timer, steply.reminder" required />
           </div>
-          <button type="submit" id="project-submit">Создать</button>
-          <button type="button" id="cancel-edit" class="secondary" hidden>Отмена</button>
+          <div class="form-actions">
+            <button type="submit" id="project-submit">Создать</button>
+            <button type="button" id="cancel-edit" class="secondary" hidden>Отмена</button>
+          </div>
         </div>
       </form>
       <div id="create-error" class="error"></div>
@@ -344,6 +360,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
       </div>
     </div>
 
+    </section>
+    <section id="jobs" data-panel aria-labelledby="section-title" hidden>
     <div class="card">
       <div class="card-header"><h2>Последние задачи</h2></div>
       <div class="table-wrap">
@@ -372,6 +390,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
       </nav>
       <div id="jobs-error" class="error" role="alert"></div>
     </div>
+    </section>
+  </main>
   </div>
 
   <script>
@@ -388,6 +408,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
     let jobsRequest = 0;
 
     const icons = {
+      bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
+      overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+      folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      docs: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>',
       pause: '<path d="M9 5H6v14h3zM18 5h-3v14h3z"/>',
       play: '<path d="m8 5 12 7-12 7z"/>',
       key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-2 2 3 3m-6 0 3 3"/>',
@@ -398,6 +423,26 @@ const ADMIN_HTML = `<!DOCTYPE html>
     function actionIcon(name) {
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
     }
+
+    document.querySelectorAll('[data-icon]').forEach(element => {
+      element.innerHTML = actionIcon(element.dataset.icon);
+    });
+
+    function showSection() {
+      const links = [...document.querySelectorAll('[data-section]')];
+      const active = links.find(link => link.hash === location.hash) || links[0];
+      links.forEach(link => {
+        if (link === active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[data-panel]').forEach(panel => {
+        panel.hidden = panel.id !== active.dataset.section;
+      });
+      document.getElementById('section-title').textContent = active.textContent.trim();
+    }
+
+    window.addEventListener('hashchange', showSection);
+    showSection();
 
     function escapeHtml(value) {
       const element = document.createElement('span');
@@ -446,6 +491,12 @@ const ADMIN_HTML = `<!DOCTYPE html>
       document.getElementById('stat-active').textContent = projects.filter(p => p.enabled).length;
       document.getElementById('stat-pending').textContent = projects.reduce((s, p) => s + p.pending_jobs, 0);
       document.getElementById('stat-total').textContent = projects.reduce((s, p) => s + p.total_jobs, 0);
+
+      const queued = projects.filter(p => p.pending_jobs > 0).sort((a, b) => b.pending_jobs - a.pending_jobs);
+      document.getElementById('queue-card').hidden = projects.length === 0;
+      document.getElementById('queue-overview').innerHTML = queued.map(p =>
+        '<div class="queue-row"><span>' + escapeHtml(p.name) + '</span><meter aria-label="Задач в ожидании" min="0" max="' + queued[0].pending_jobs + '" value="' + p.pending_jobs + '"></meter><span class="mono">' + p.pending_jobs + '</span></div>'
+      ).join('') || '<p class="muted">Нет задач в ожидании</p>';
 
       const tbody = document.getElementById('projects-body');
       tbody.innerHTML = projects.map(p => \`
@@ -591,7 +642,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
       }
     });
 
-    loadAll();
+    async function refreshDashboard() {
+      const error = document.getElementById('load-error');
+      error.textContent = '';
+      try {
+        await loadAll();
+      } catch (err) {
+        error.textContent = err.message;
+      }
+    }
+
+    document.getElementById('refresh-data').addEventListener('click', refreshDashboard);
+    refreshDashboard();
   </script>
 </body>
 </html>`;
@@ -604,10 +666,11 @@ const DOCS_HTML = `<!DOCTYPE html>
   <title>schedule-ms · API Docs</title>
   <style>
     :root {
-      --bg: #05050a;
-      --surface: rgba(13, 17, 30, 0.85);
-      --border: rgba(0, 240, 255, 0.18);
-      --text: #eef6ff;
+      color-scheme: dark;
+      --bg: #191a2b;
+      --surface: #24263c;
+      --border: #393b55;
+      --text: #f4f2ff;
       --muted: #7e8da6;
       --cyan: #00f0ff;
       --pink: #ff2a85;
