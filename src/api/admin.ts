@@ -148,24 +148,34 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-chart select { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; color: var(--text); background: #1b1c30; font: inherit; font-size: 12px; }
     .trend-plot { display: block; width: 100%; height: 145px; }
     .trend-plot text { fill: var(--muted); font-size: 10px; }
-    .analytics-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; margin-top: 32px; }
-    .analytics-bottom h3 { margin: 0 0 12px; font-size: 15px; font-weight: 550; }
+    .analytics-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; margin-top: 42px; }
+    .analytics-bottom h3 { margin: 0 0 14px; font-size: 15px; font-weight: 550; }
     .analytics-projects, .analytics-status, .analytics-sparks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .analytics-project, .analytics-spark, .analytics-status > div { background: #25273e; border-radius: 12px; padding: 14px; min-width: 0; }
-    .analytics-project-top, .analytics-project-bottom, .analytics-status > div, .spark-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .analytics-project-top strong { overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
-    .analytics-project-url { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 4px 0 15px; }
+    .analytics-projects { gap: 12px 20px; }
+    .analytics-project, .analytics-spark, .analytics-status > div { border-radius: 13px; padding: 14px; min-width: 0; }
+    .analytics-status > div, .analytics-spark { background: linear-gradient(125deg, #282a44, #25263d); }
+    .analytics-project { min-height: 126px; padding: 14px 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; align-items: start; column-gap: 8px; }
+    .analytics-project:nth-child(4) { background: linear-gradient(125deg, #292b45, #26273f); }
+    .analytics-project h4 { margin: 0 0 3px; font-size: 15px; font-weight: 550; }
+    .analytics-project p { margin: 0; color: var(--muted); font-size: 12px; max-width: 24ch; }
+    .analytics-illustration { display: block; width: 66px; height: 62px; justify-self: end; }
+    .analytics-project-bottom, .analytics-status > div, .spark-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .analytics-project-bottom { grid-column: 1 / -1; margin-top: 7px; min-height: 29px; }
+    .analytics-project-bottom strong { font-weight: 550; font-size: 16px; }
     .analytics-project-bottom { flex-wrap: wrap; }
     .analytics-project-bottom a { border: 1px solid #68607e; border-radius: 8px; padding: 4px 8px; color: var(--text); text-decoration: none; font-size: 12px; }
     .analytics-project-bottom a:hover { background: #38314f; }
-    .analytics-project-icon, .analytics-status-icon { width: 26px; height: 26px; display: grid; place-items: center; flex: none; border-radius: 8px; background: #413761; color: #ffb35c; }
-    .analytics-project-icon svg, .analytics-status-icon svg { width: 15px; height: 15px; }
+    .analytics-project:nth-child(4) .analytics-project-bottom a { background: #ffaa30; color: #2b2335; border-color: transparent; }
+    .analytics-project:nth-child(4) .analytics-project-bottom a:hover { background: #ffbb52; }
+    .analytics-status-icon { width: 24px; height: 20px; display: grid; place-items: center; flex: none; color: #a39ebd; }
+    .analytics-status-icon svg { width: 17px; height: 17px; }
     .analytics-status > div { justify-content: flex-start; font-size: 12px; }
     .analytics-status > div strong { margin-left: auto; font-weight: 550; }
-    .analytics-sparks { margin-top: 14px; }
+    .analytics-sparks { margin-top: 22px; }
     .analytics-spark .trend-plot { height: 55px; margin-top: 8px; }
     .spark-heading { font-size: 12px; }
     .spark-heading strong { font-size: 15px; font-weight: 550; }
+    .chart-empty { fill: #b1aec8; font-size: 11px; }
     .project-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: 28px; color: var(--text); border: 1px solid #454664; border-radius: 20px; background: linear-gradient(145deg, #292943, #222339); box-shadow: 0 28px 90px #10101ccb; }
     .project-dialog::backdrop { background: #111221ba; backdrop-filter: blur(4px); }
     .project-dialog h2 { margin: 0; font-size: 23px; font-weight: 650; }
@@ -180,6 +190,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
     @media (max-width: 700px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .analytics-bottom { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .analytics-projects { grid-template-columns: 1fr; }
     }
     @media (max-width: 580px) {
       .shell { grid-template-columns: minmax(0, 1fr); }
@@ -422,7 +435,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
     <div class="analytics-bottom">
       <div>
-        <h3>Последние проекты</h3>
+        <h3>Управление вебхуками</h3>
         <div id="analytics-projects" class="analytics-projects"></div>
       </div>
       <div>
@@ -570,6 +583,40 @@ const ADMIN_HTML = `<!DOCTYPE html>
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
     }
 
+    const overviewArt = {
+      projects: '<rect x="17" y="7" width="28" height="32" rx="5" fill="#6553ab"/><rect x="21" y="11" width="20" height="8" rx="2" fill="#8b73d0"/><path d="M24 24h3m4 0h7m-14 6h3m4 0h7m-14 6h3m4 0h7" stroke="#ffad36" stroke-width="2.6" stroke-linecap="round"/><path d="M45 11a5 5 0 0 1 5 5v5h-5z" fill="#ffad36"/>',
+      queue: '<path d="M13 30l14-10 17 6-14 10z" fill="#8d72d6"/><path d="M13 30v6l17 7 14-11v-6L30 36z" fill="#52438c"/><circle cx="40" cy="17" r="13" fill="#6c55b4"/><circle cx="40" cy="17" r="9" fill="none" stroke="#ffad36" stroke-width="2.5"/><path d="M40 11v6l4 2" fill="none" stroke="#ffe0a2" stroke-width="2.3" stroke-linecap="round"/>',
+      api: '<rect x="12" y="9" width="41" height="28" rx="5" fill="#6553ab"/><path d="M12 17h41" stroke="#8d72d6" stroke-width="2"/><circle cx="18" cy="13" r="1.5" fill="#ffad36"/><circle cx="23" cy="13" r="1.5" fill="#ffad36"/><path d="m25 22-5 5 5 5m15-10 5 5-5 5m-6-12-4 14" fill="none" stroke="#ffad36" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      create: '<path d="M14 26h6l6 6-1 8-10 1 3-7z" fill="#ffad36"/><path d="M25 31c0-13 8-24 25-26 0 16-10 29-23 30z" fill="#795ec4"/><circle cx="40" cy="15" r="5" fill="#ffbe55"/><path d="M17 39c-5 0-8 5-9 9 5 0 11-2 12-7z" fill="#f28c52"/>',
+    };
+
+    function renderOverviewCards() {
+      const active = projects.filter(project => project.enabled).length;
+      const pending = projects.reduce((sum, project) => sum + project.pending_jobs, 0);
+      const types = new Set(projects.flatMap(project => project.allowed_types)).size;
+      const cards = [
+        ['projects', 'Проекты', 'Управление настройками и ключами вебхуков', active, 'Активные', '#projects', 'К проектам'],
+        ['queue', 'Очередь задач', 'Расписание и статусы доставки', pending, 'В ожидании', '#jobs', 'К задачам'],
+        ['api', 'Документация API', 'Создание задач и проверка подписи', types, 'Типы задач', '/admin/docs', 'Читать'],
+        ['create', 'Новый проект', 'Подключение получателя вебхуков', null, '', '#projects', 'Создать'],
+      ];
+      document.getElementById('analytics-projects').innerHTML = cards.map(([icon, title, description, total, unit, href, label]) => \`
+        <article class="analytics-project">
+          <div><h4>\${title}</h4><p>\${description}</p></div>
+          <svg class="analytics-illustration" viewBox="0 0 64 60" aria-hidden="true">
+            <ellipse cx="32" cy="50" rx="23" ry="6" fill="none" stroke="#4e4677"/>
+            <ellipse cx="32" cy="50" rx="16" ry="4" fill="none" stroke="#7565a5"/>
+            <ellipse cx="32" cy="50" rx="9" ry="2" fill="none" stroke="#a290ce"/>
+            \${overviewArt[icon]}
+          </svg>
+          <div class="analytics-project-bottom">
+            <span class="muted">\${total === null ? '' : unit + ' · <strong>' + total + '</strong>'}</span>
+            <a href="\${href}"\${icon === 'create' ? ' data-new-project' : ''}>\${label}</a>
+          </div>
+        </article>
+      \`).join('');
+    }
+
     document.querySelectorAll('[data-icon]').forEach(element => {
       element.innerHTML = actionIcon(element.dataset.icon);
     });
@@ -656,24 +703,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
       document.getElementById('stat-pending').textContent = projects.reduce((s, p) => s + p.pending_jobs, 0);
       document.getElementById('stat-total').textContent = projects.reduce((s, p) => s + p.total_jobs, 0);
 
-      document.getElementById('analytics-projects').innerHTML = projects.slice(0, 4).map(p => \`
-        <article class="analytics-project">
-          <div class="analytics-project-top"><strong>\${escapeHtml(p.name)}</strong><span class="analytics-project-icon">\${actionIcon('folder')}</span></div>
-          <span class="analytics-project-url mono muted">\${escapeHtml(p.callback_url)}</span>
-          <div class="analytics-project-bottom"><span class="muted">В ожидании · \${p.pending_jobs}</span><a href="#projects" data-open-project="\${p.id}">Открыть</a></div>
-        </article>
-      \`).join('') || '<p class="muted">Проектов пока нет</p>';
+      renderOverviewCards();
 
       renderProjects();
     }
 
     document.getElementById('analytics-projects').addEventListener('click', event => {
-      const link = event.target.closest('[data-open-project]');
+      const link = event.target.closest('[data-new-project]');
       if (!link) return;
       event.preventDefault();
       location.hash = link.hash;
       showSection();
-      editProject(link.dataset.openProject);
+      document.getElementById('new-project').click();
     });
 
     function renderTrend(id, days, key, label, color, showAxes = false) {
@@ -689,16 +730,22 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const scale = showAxes ? step * 3 : maximum;
       const x = i => left + i * (right - left) / (days.length - 1);
       const y = value => bottom - value * (bottom - top) / scale;
-      const points = values.map((value, i) => x(i).toFixed(1) + ',' + y(value).toFixed(1)).join(' ');
+      const path = 'M' + x(0) + ' ' + y(values[0]) + values.slice(1).map((value, i) => {
+        const midpoint = (x(i) + x(i + 1)) / 2;
+        return showAxes ? 'L' + x(i + 1) + ' ' + y(value)
+          : 'C' + midpoint + ' ' + y(values[i]) + ' ' + midpoint + ' ' + y(value) + ' ' + x(i + 1) + ' ' + y(value);
+      }).join('');
       const axes = showAxes ? [0, step, 2 * step, 3 * step].map(value =>
         '<path d="M' + left + ' ' + y(value) + 'H' + right + '" stroke="#4b4d65" stroke-dasharray="3 4"/><text x="0" y="' + (y(value) + 3) + '">' + value + '</text>'
       ).join('') + [0, Math.floor((days.length - 1) / 2), days.length - 1].map((i, index) =>
         '<text x="' + x(i) + '" y="' + (height - 5) + '" text-anchor="' + ['start', 'middle', 'end'][index] + '">' + escapeHtml(days[i].day.slice(5).split('-').reverse().join('.')) + '</text>'
       ).join('') : '';
       const gradientId = id + '-gradient';
-      document.getElementById(id).innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Всего: ' + values.reduce((sum, value) => sum + value, 0) + '">' +
-        '<defs><linearGradient id="' + gradientId + '"><stop stop-color="' + color[0] + '"/><stop offset="1" stop-color="' + color[1] + '"/></linearGradient></defs>' + axes +
-        '<polyline points="' + points + '" fill="none" stroke="url(#' + gradientId + ')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const total = values.reduce((sum, value) => sum + value, 0);
+      const empty = total === 0 ? '<text class="chart-empty" x="' + (left + right) / 2 + '" y="' + (top + bottom) / 2 + '" text-anchor="middle">' + (showAxes ? 'За этот период новых задач нет' : 'Нет событий') + '</text>' : '';
+      document.getElementById(id).innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Всего: ' + total + '">' +
+        '<defs><linearGradient id="' + gradientId + '" gradientUnits="userSpaceOnUse" x1="' + left + '" y1="0" x2="' + right + '" y2="0"><stop stop-color="' + color[0] + '"/><stop offset="1" stop-color="' + color[1] + '"/></linearGradient></defs>' + axes + empty +
+        '<path d="' + path + '" fill="none" stroke="url(#' + gradientId + ')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
 
     async function loadAnalytics() {
