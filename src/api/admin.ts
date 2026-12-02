@@ -260,7 +260,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
       font-size: 12px;
       word-break: break-all;
     }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 6px; }
+    button.icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      padding: 0;
+      border-radius: 50%;
+    }
+    .icon-button svg { width: 16px; height: 16px; }
+    .icon-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
     .error { color: #ff6aa8; font-size: 13px; margin-top: 10px; }
@@ -357,6 +368,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
     let editingId = null;
     let projects = [];
 
+    const icons = {
+      pause: '<path d="M9 5H6v14h3zM18 5h-3v14h3z"/>',
+      play: '<path d="m8 5 12 7-12 7z"/>',
+      key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-2 2 3 3m-6 0 3 3"/>',
+      edit: '<path d="m14 6 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/>',
+      trash: '<path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>',
+    };
+
+    function actionIcon(name) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
+    }
+
     function escapeHtml(value) {
       const element = document.createElement('span');
       element.textContent = value;
@@ -418,10 +441,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
           <td class="mono">\${p.pending_jobs} / \${p.total_jobs}</td>
           <td>
             <div class="actions">
-              <button class="sm secondary" onclick="toggleProject('\${p.id}')">\${p.enabled ? 'Отключить' : 'Включить'}</button>
-              <button class="sm danger" onclick="rotateKey('\${p.id}')">Новый ключ</button>
-              <button class="sm secondary" onclick="editProject('\${p.id}')">Редактировать</button>
-              <button class="sm danger" onclick="deleteProject('\${p.id}', this)">Удалить</button>
+              <button class="icon-button secondary" title="\${p.enabled ? 'Отключить' : 'Включить'}" aria-label="\${p.enabled ? 'Отключить' : 'Включить'}" onclick="toggleProject('\${p.id}')">\${actionIcon(p.enabled ? 'pause' : 'play')}</button>
+              <button class="icon-button secondary" title="Новый API-ключ" aria-label="Новый API-ключ" onclick="rotateKey('\${p.id}')">\${actionIcon('key')}</button>
+              <button class="icon-button secondary" title="Редактировать" aria-label="Редактировать" onclick="editProject('\${p.id}')">\${actionIcon('edit')}</button>
+              <button class="icon-button danger" title="Удалить" aria-label="Удалить" onclick="deleteProject('\${p.id}', this)">\${actionIcon('trash')}</button>
             </div>
           </td>
         </tr>
