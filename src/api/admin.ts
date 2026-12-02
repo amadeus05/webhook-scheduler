@@ -272,6 +272,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .icon-button svg { width: 16px; height: 16px; }
     .icon-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 16px; }
+    .pagination select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px; }
+    .pagination button:disabled { opacity: 0.45; cursor: default; }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
     .error { color: #ff6aa8; font-size: 13px; margin-top: 10px; }
@@ -342,7 +345,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>Последние 50 задач</h2></div>
+      <div class="card-header"><h2>Последние задачи</h2></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -358,6 +361,16 @@ const ADMIN_HTML = `<!DOCTYPE html>
           <tbody id="jobs-body"></tbody>
         </table>
       </div>
+      <nav class="pagination" aria-label="Страницы задач">
+        <label for="jobs-limit">Строк на странице</label>
+        <select id="jobs-limit">
+          <option>10</option><option>25</option><option selected>50</option><option>100</option>
+        </select>
+        <button id="jobs-prev" class="sm secondary" type="button" disabled>Назад</button>
+        <span id="jobs-page" class="muted" aria-live="polite"></span>
+        <button id="jobs-next" class="sm secondary" type="button" disabled>Вперёд</button>
+      </nav>
+      <div id="jobs-error" class="error" role="alert"></div>
     </div>
   </div>
 
@@ -367,6 +380,12 @@ const ADMIN_HTML = `<!DOCTYPE html>
     const cancelEdit = document.getElementById('cancel-edit');
     let editingId = null;
     let projects = [];
+    const jobsLimit = document.getElementById('jobs-limit');
+    const jobsPrev = document.getElementById('jobs-prev');
+    const jobsNext = document.getElementById('jobs-next');
+    let jobsPage = 1;
+    let jobsLastPage = 1;
+    let jobsRequest = 0;
 
     const icons = {
       pause: '<path d="M9 5H6v14h3zM18 5h-3v14h3z"/>',
@@ -451,8 +470,31 @@ const ADMIN_HTML = `<!DOCTYPE html>
       \`).join('') || '<tr><td colspan="6" class="muted">Проектов пока нет</td></tr>';
     }
 
-    async function loadJobs() {
-      const data = await api('/admin/api/jobs');
+    async function loadJobs(page = jobsPage) {
+      const request = ++jobsRequest;
+      const limit = Number(jobsLimit.value);
+      const error = document.getElementById('jobs-error');
+      error.textContent = '';
+      jobsPrev.disabled = jobsNext.disabled = true;
+      let data;
+      try {
+        data = await api('/admin/api/jobs?page=' + page + '&limit=' + limit);
+        if (request !== jobsRequest) return;
+        const lastPage = Math.max(1, Math.ceil(data.total / limit));
+        if (page > lastPage) return loadJobs(lastPage);
+        jobsPage = page;
+        jobsLastPage = lastPage;
+        jobsPrev.disabled = page <= 1;
+        jobsNext.disabled = page >= lastPage;
+        document.getElementById('jobs-page').textContent = page + ' / ' + lastPage + ' · Всего: ' + data.total;
+      } catch (err) {
+        if (request === jobsRequest) {
+          error.textContent = err.message;
+          jobsPrev.disabled = jobsPage <= 1;
+          jobsNext.disabled = jobsPage >= jobsLastPage;
+        }
+        return;
+      }
       const tbody = document.getElementById('jobs-body');
       tbody.innerHTML = (data.jobs || []).map(j => {
         const cls = j.status === 'delivered' ? 'ok' : (j.status === 'failed' || j.status === 'cancelled' ? 'off' : 'warn');
@@ -468,6 +510,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
         \`;
       }).join('') || '<tr><td colspan="6" class="muted">Задач пока нет</td></tr>';
     }
+
+    jobsLimit.addEventListener('change', () => loadJobs(1));
+    jobsPrev.addEventListener('click', () => loadJobs(jobsPage - 1));
+    jobsNext.addEventListener('click', () => loadJobs(jobsPage + 1));
 
     async function loadAll() {
       await Promise.all([loadProjects(), loadJobs()]);
@@ -968,15 +1014,21 @@ export function registerAdminRoutes(
     }
   });
 
-  app.get('/admin/api/jobs', { preHandler: requireAdmin }, async () => {
-    const res = await pool.query(
+  app.get<{ Querystring: { page?: string; limit?: string } }>('/admin/api/jobs', { preHandler: requireAdmin }, async (request, reply) => {
+    const page = Number(request.query.page ?? 1);
+    const limit = Number(request.query.limit ?? 50);
+    const offset = (page - 1) * limit;
+    if (!Number.isSafeInteger(page) || page < 1 || ![10, 25, 50, 100].includes(limit) || !Number.isSafeInteger(offset)) {
+      return reply.code(400).send({ error: 'Некорректная страница или число строк' });
+    }
+    const [res, count] = await Promise.all([pool.query(
       `SELECT j.id, p.name AS project_name, j.type, j.status,
               j.attempt_count, j.max_attempts, j.run_at
        FROM jobs j
        JOIN projects p ON p.id = j.project_id
-       ORDER BY j.created_at DESC
-       LIMIT 50`
-    );
-    return { jobs: res.rows };
+       ORDER BY j.created_at DESC, j.id DESC
+       LIMIT $1 OFFSET $2`, [limit, offset]
+    ), pool.query<{ total: string }>('SELECT COUNT(*) AS total FROM jobs')]);
+    return { jobs: res.rows, total: Number(count.rows[0]?.total ?? 0) };
   });
 }
