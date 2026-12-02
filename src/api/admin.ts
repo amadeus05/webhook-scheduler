@@ -18,12 +18,12 @@ function paginationMarkup(id: 'projects' | 'jobs', label: string): string {
   return `<nav class="pagination" aria-label="${label}">
     <span id="${id}-page" class="muted" aria-live="polite"></span>
     <div class="pagination-pages">
-      <button id="${id}-prev" type="button" aria-label="Предыдущая страница" title="Предыдущая страница" disabled>‹</button>
+      <button id="${id}-prev" type="button" aria-label="Previous page" title="Previous page" disabled>‹</button>
       <div id="${id}-page-numbers" class="pagination-numbers"></div>
-      <button id="${id}-next" type="button" aria-label="Следующая страница" title="Следующая страница" disabled>›</button>
+      <button id="${id}-next" type="button" aria-label="Next page" title="Next page" disabled>›</button>
     </div>
     <div class="pagination-size">
-      <label for="${id}-limit">Строк на странице</label>
+      <label for="${id}-limit">Rows per page</label>
       <select id="${id}-limit"><option>10</option><option>25</option><option>50</option><option>100</option></select>
     </div>
   </nav>`;
@@ -35,7 +35,7 @@ const GILROY_STYLES = `
 `;
 
 const ADMIN_HTML = `<!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -447,24 +447,24 @@ const ADMIN_HTML = `<!DOCTYPE html>
 </head>
 <body>
   <div class="shell">
-  <nav class="sidebar" aria-label="Разделы панели">
+  <nav class="sidebar" aria-label="Admin navigation">
     <span class="brand" data-nav-icon="brand" title="Webhook Scheduler"></span>
-    <a class="nav-link" data-section="overview" href="#overview" aria-current="page"><span class="nav-icon" data-nav-icon="overview"></span>Обзор</a>
-    <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-nav-icon="projects"></span>Проекты</a>
-    <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-nav-icon="jobs"></span>Задачи</a>
+    <a class="nav-link" data-section="overview" href="#overview" aria-current="page"><span class="nav-icon" data-nav-icon="overview"></span>Overview</a>
+    <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-nav-icon="projects"></span>Projects</a>
+    <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-nav-icon="jobs"></span>Jobs</a>
     <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-nav-icon="docs"></span>API</a>
-    <span class="nav-logout" aria-hidden="true"><span class="nav-icon" data-nav-icon="logout"></span>Выйти</span>
+    <span class="nav-logout" aria-hidden="true"><span class="nav-icon" data-nav-icon="logout"></span>Sign out</span>
   </nav>
   <main class="container">
     <header class="topbar">
-      <h1 id="section-title" class="overview-greeting"><img id="overview-avatar" class="overview-avatar" alt="" width="40" height="40"><span id="section-name">Добро пожаловать, сэр!</span></h1>
+      <h1 id="section-title" class="overview-greeting"><img id="overview-avatar" class="overview-avatar" alt="" width="40" height="40"><span id="section-name">Welcome, sir!</span></h1>
       <div class="topbar-controls">
-        <select id="project-status-filter" aria-label="Статус проекта" hidden>
-          <option value="all">Все проекты</option>
-          <option value="active">Активные</option>
-          <option value="disabled">Отключённые</option>
+        <select id="project-status-filter" aria-label="Project status" hidden>
+          <option value="all">All projects</option>
+          <option value="active">Active</option>
+          <option value="disabled">Disabled</option>
         </select>
-        <button id="refresh-data" type="button" data-icon="refresh" title="Обновить данные" aria-label="Обновить данные"></button>
+        <button id="refresh-data" type="button" data-icon="refresh" title="Refresh data" aria-label="Refresh data"></button>
       </div>
     </header>
     <div id="load-error" class="error" role="alert"></div>
@@ -473,15 +473,15 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <h2 class="overview-title">Stats &amp; Analytics</h2>
     <div class="overview-grid">
     <div class="stats">
-      <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
-      <div class="stat"><div class="stat-icon" data-icon="activity"></div><div class="stat-label">Активные проекты</div><div class="stat-val" id="stat-active">—</div></div>
-      <div class="stat"><div class="stat-icon" data-icon="clock"></div><div class="stat-label">Задачи в ожидании</div><div class="stat-val" id="stat-pending">—</div></div>
-      <div class="stat"><div class="stat-icon" data-icon="docs"></div><div class="stat-label">Всего задач</div><div class="stat-val" id="stat-total">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Total projects</div><div class="stat-val" id="stat-projects">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="activity"></div><div class="stat-label">Active projects</div><div class="stat-val" id="stat-active">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="clock"></div><div class="stat-label">Pending jobs</div><div class="stat-val" id="stat-pending">—</div></div>
+      <div class="stat"><div class="stat-icon" data-icon="docs"></div><div class="stat-label">Total jobs</div><div class="stat-val" id="stat-total">—</div></div>
     </div>
     <div class="analytics-chart">
       <div class="card-header">
-        <h3>Новые задачи по дням</h3>
-        <select id="analytics-days" aria-label="Период аналитики"><option value="7">7 дней</option><option value="14" selected>14 дней</option><option value="30">30 дней</option></select>
+        <h3>New jobs by day</h3>
+        <select id="analytics-days" aria-label="Analytics period"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select>
       </div>
       <div id="analytics-created"></div>
       <p id="analytics-error" class="error" role="alert" hidden></p>
@@ -489,15 +489,15 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
     <div class="analytics-bottom">
       <div>
-        <h3>Управление вебхуками</h3>
+        <h3>Webhook Management</h3>
         <div id="analytics-projects" class="analytics-projects"></div>
       </div>
       <div class="analytics-delivery">
-        <h3>Состояние задач</h3>
+        <h3>Job Status</h3>
         <div id="analytics-status" class="analytics-status"></div>
         <div class="analytics-sparks">
-          <div class="analytics-spark"><div class="spark-heading"><span>Доставлено за период</span><strong id="analytics-delivered-total">—</strong></div><div id="analytics-delivered"></div></div>
-          <div class="analytics-spark"><div class="spark-heading"><span>Ошибки за период</span><strong id="analytics-failed-total">—</strong></div><div id="analytics-failed"></div></div>
+          <div class="analytics-spark"><div class="spark-heading"><span>Delivered in period</span><strong id="analytics-delivered-total">—</strong></div><div id="analytics-delivered"></div></div>
+          <div class="analytics-spark"><div class="spark-heading"><span>Failed in period</span><strong id="analytics-failed-total">—</strong></div><div id="analytics-failed"></div></div>
         </div>
       </div>
     </div>
@@ -505,11 +505,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     <section class="table-panel" data-panel="projects" aria-labelledby="section-title" hidden>
     <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-form-title">
-      <div class="card-header"><h2 id="project-form-title">Новый проект</h2></div>
+      <div class="card-header"><h2 id="project-form-title">New Project</h2></div>
       <form id="create-form">
         <div class="project-fields">
           <div>
-            <label for="project-name">Название проекта</label>
+            <label for="project-name">Project name</label>
             <input id="project-name" name="name" placeholder="steply" required autofocus />
           </div>
           <div>
@@ -517,61 +517,61 @@ const ADMIN_HTML = `<!DOCTYPE html>
             <input id="project-url" name="callbackUrl" type="url" placeholder="https://steply.example.com/webhooks" required />
           </div>
           <div>
-            <label for="project-types">Разрешённые типы задач</label>
+            <label for="project-types">Allowed job types</label>
             <input id="project-types" name="allowedTypes" aria-describedby="project-types-hint" placeholder="steply.timer, steply.reminder" required />
-            <span id="project-types-hint" class="field-hint">Перечисли типы через запятую.</span>
+            <span id="project-types-hint" class="field-hint">Separate types with commas.</span>
           </div>
         </div>
         <div id="create-error" class="error" role="alert"></div>
         <div class="form-actions">
-          <button type="button" id="cancel-edit" class="secondary">Отмена</button>
-          <button type="submit" id="project-submit">Создать проект</button>
+          <button type="button" id="cancel-edit" class="secondary">Cancel</button>
+          <button type="submit" id="project-submit">Create project</button>
         </div>
       </form>
     </dialog>
 
     <div class="card table-card">
-      <div class="card-header"><h2>Список проектов</h2><button type="button" id="new-project">Новый проект</button></div>
+      <div class="card-header"><h2>Project List</h2><button type="button" id="new-project">New Project</button></div>
       <div id="secret-result" class="secret-box" style="display:none;"></div>
       <div id="project-error" class="error" role="alert"></div>
-      <div id="projects-table-wrap" class="table-wrap" tabindex="0" aria-label="Таблица проектов">
+      <div id="projects-table-wrap" class="table-wrap" tabindex="0" aria-label="Projects table">
         <table>
           <thead>
             <tr>
-              <th>Проект</th>
+              <th>Project</th>
               <th>Callback URL</th>
-              <th>Разрешённые типы</th>
-              <th>Статус</th>
-              <th>Очередь</th>
-              <th>Действия</th>
+              <th>Allowed types</th>
+              <th>Status</th>
+              <th>Queue</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="projects-body"></tbody>
         </table>
       </div>
-      ${paginationMarkup('projects', 'Страницы проектов')}
+      ${paginationMarkup('projects', 'Project pages')}
     </div>
 
     </section>
     <section class="table-panel" data-panel="jobs" aria-labelledby="section-title" hidden>
     <div class="card table-card">
-      <div class="card-header"><h2>Последние задачи</h2><p id="jobs-fixture-notice" class="muted" hidden>Предпросмотр · 100 тестовых задач</p></div>
-      <div id="jobs-table-wrap" class="table-wrap" tabindex="0" aria-label="Таблица задач">
+      <div class="card-header"><h2>Recent Jobs</h2><p id="jobs-fixture-notice" class="muted" hidden>Preview · 100 sample jobs</p></div>
+      <div id="jobs-table-wrap" class="table-wrap" tabindex="0" aria-label="Jobs table">
         <table>
           <thead>
             <tr>
               <th>Job ID</th>
-              <th>Проект</th>
-              <th>Тип</th>
-              <th>Статус</th>
-              <th>Попытки</th>
+              <th>Project</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Attempts</th>
               <th>run_at (UTC)</th>
             </tr>
           </thead>
           <tbody id="jobs-body"></tbody>
         </table>
       </div>
-      ${paginationMarkup('jobs', 'Страницы задач')}
+      ${paginationMarkup('jobs', 'Job pages')}
       <div id="jobs-error" class="error" role="alert"></div>
     </div>
     </section>
@@ -650,10 +650,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const pending = projects.reduce((sum, project) => sum + project.pending_jobs, 0);
       const types = new Set(projects.flatMap(project => project.allowed_types)).size;
       const cards = [
-        ['projects', 'Проекты', 'Управление настройками и ключами вебхуков', active, 'Активные', '#projects', 'К проектам'],
-        ['queue', 'Очередь задач', 'Расписание и статусы доставки', pending, 'В ожидании', '#jobs', 'К задачам'],
-        ['api', 'Документация API', 'Создание задач и проверка подписи', types, 'Типы задач', '/admin/docs', 'Читать'],
-        ['create', 'Новый проект', 'Подключение получателя вебхуков', null, '', '#projects', 'Создать'],
+        ['projects', 'Projects', 'Manage webhook settings and API keys', active, 'Active', '#projects', 'View projects'],
+        ['queue', 'Job Queue', 'Track schedules and delivery status', pending, 'Pending', '#jobs', 'View jobs'],
+        ['api', 'API Documentation', 'Schedule jobs and verify signatures', types, 'Job types', '/admin/docs', 'Read docs'],
+        ['create', 'New Project', 'Connect a new webhook endpoint', null, '', '#projects', 'Create'],
       ];
       document.getElementById('analytics-projects').innerHTML = cards.map(([icon, title, description, total, unit, href, label]) => \`
         <article class="analytics-project\${icon === 'create' ? ' analytics-project--featured' : ''}">
@@ -703,7 +703,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const avatar = document.getElementById('overview-avatar');
       avatar.hidden = !overview;
       if (overview && !avatar.hasAttribute('src')) avatar.src = '/admin/avatar';
-      document.getElementById('section-name').textContent = overview ? 'Добро пожаловать, сэр!' : active.textContent.trim();
+      document.getElementById('section-name').textContent = overview ? 'Welcome, sir!' : active.textContent.trim();
       projectStatusFilter.hidden = active.dataset.section !== 'projects';
     }
 
@@ -719,8 +719,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     function resetProjectForm() {
       editingId = null;
       projectForm.reset();
-      document.getElementById('project-form-title').textContent = 'Новый проект';
-      projectSubmit.textContent = 'Создать проект';
+      document.getElementById('project-form-title').textContent = 'New Project';
+      projectSubmit.textContent = 'Create project';
       document.getElementById('create-error').textContent = '';
     }
 
@@ -736,7 +736,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     function copyText(text, btn) {
       navigator.clipboard.writeText(text).then(() => {
         const prev = btn.textContent;
-        btn.textContent = 'Скопировано';
+        btn.textContent = 'Copied';
         setTimeout(() => { btn.textContent = prev; }, 1200);
       });
     }
@@ -744,9 +744,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
     function showSecret(title, apiKey, webhookSecret) {
       const box = document.getElementById('secret-result');
       box.style.display = 'block';
-      box.innerHTML = '<strong>' + escapeHtml(title) + '</strong> <span class="muted">(сохраните сейчас — больше не покажется)</span>'
-        + '<div class="secret-line"><span>API Key: ' + apiKey + '</span><button class="sm secondary" onclick="copyText(\\'' + apiKey + '\\', this)">Копировать</button></div>'
-        + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\', this)">Копировать</button></div>' : '');
+      box.innerHTML = '<strong>' + escapeHtml(title) + '</strong> <span class="muted">(save these credentials now)</span>'
+        + '<div class="secret-line"><span>API Key: ' + apiKey + '</span><button class="sm secondary" onclick="copyText(\\'' + apiKey + '\\', this)">Copy</button></div>'
+        + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\', this)">Copy</button></div>' : '');
     }
 
     async function api(url, opts) {
@@ -800,21 +800,21 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const axes = showAxes ? [0, step, 2 * step, 3 * step].map(value =>
         '<path d="M' + left + ' ' + y(value) + 'H' + right + '" stroke="#4b4d65" stroke-dasharray="3 4"/><text x="0" y="' + (y(value) + 3) + '">' + value + '</text>'
       ).join('') + [0, Math.floor((days.length - 1) / 2), days.length - 1].map((i, index) =>
-        '<text x="' + x(i) + '" y="' + (height - 5) + '" text-anchor="' + ['start', 'middle', 'end'][index] + '">' + escapeHtml(days[i].day.slice(5).split('-').reverse().join('.')) + '</text>'
+        '<text x="' + x(i) + '" y="' + (height - 5) + '" text-anchor="' + ['start', 'middle', 'end'][index] + '">' + escapeHtml(new Date(days[i].day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })) + '</text>'
       ).join('') : '';
       const gradientId = id + '-gradient';
       const total = values.reduce((sum, value) => sum + value, 0);
-      const empty = total === 0 ? '<text class="chart-empty" x="' + (left + right) / 2 + '" y="' + (top + bottom) / 2 + '" text-anchor="middle">' + (showAxes ? 'За этот период новых задач нет' : 'Нет событий') + '</text>' : '';
-      chart.innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Всего: ' + total + '">' +
+      const empty = total === 0 ? '<text class="chart-empty" x="' + (left + right) / 2 + '" y="' + (top + bottom) / 2 + '" text-anchor="middle">' + (showAxes ? 'No new jobs in this period' : 'No events') + '</text>' : '';
+      chart.innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Total: ' + total + '">' +
         '<defs><linearGradient id="' + gradientId + '" gradientUnits="userSpaceOnUse" x1="' + left + '" y1="0" x2="' + right + '" y2="0"><stop stop-color="' + color[0] + '"/><stop offset="1" stop-color="' + color[1] + '"/></linearGradient></defs>' + axes + empty +
         '<path d="' + path + '" fill="none" stroke="url(#' + gradientId + ')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
 
     function renderAnalyticsTrends() {
       if (!lastAnalyticsDays.length) return;
-      renderTrend('analytics-created', lastAnalyticsDays, 'created', 'Новые задачи по дням, UTC', ['#61c8df', '#8c6ae2'], true);
-      renderTrend('analytics-delivered', lastAnalyticsDays, 'delivered', 'Доставленные задачи по дням', ['#6155a8', '#a887f0']);
-      renderTrend('analytics-failed', lastAnalyticsDays, 'failed', 'Неудачные задачи по дням', ['#fa6e8b', '#ffa087']);
+      renderTrend('analytics-created', lastAnalyticsDays, 'created', 'New jobs by day, UTC', ['#61c8df', '#8c6ae2'], true);
+      renderTrend('analytics-delivered', lastAnalyticsDays, 'delivered', 'Delivered jobs by day', ['#6155a8', '#a887f0']);
+      renderTrend('analytics-failed', lastAnalyticsDays, 'failed', 'Failed jobs by day', ['#fa6e8b', '#ffa087']);
     }
 
     window.addEventListener('resize', () => {
@@ -829,8 +829,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
         const { days, statuses } = await api('/admin/api/analytics?days=' + analyticsDays.value);
         if (request !== analyticsRequest) return;
         document.getElementById('analytics-status').innerHTML = [
-          ['pending', 'В ожидании', 'clock'], ['running', 'В работе', 'activity'],
-          ['delivered', 'Доставлено', 'check'], ['failed', 'Ошибки', 'alert'],
+          ['pending', 'Pending', 'clock'], ['running', 'Running', 'activity'],
+          ['delivered', 'Delivered', 'check'], ['failed', 'Failed', 'alert'],
         ].map(([key, label, icon]) => '<div><span class="analytics-status-icon">' + actionIcon(icon) + '</span><span>' + label + '</span><strong>' + (statuses[key] ?? 0) + '</strong></div>').join('');
         lastAnalyticsDays = days;
         renderAnalyticsTrends();
@@ -866,16 +866,16 @@ const ADMIN_HTML = `<!DOCTYPE html>
           <td class="mono">\${p.pending_jobs} / \${p.total_jobs}</td>
           <td>
             <div class="actions">
-              <button class="icon-button secondary" title="\${p.enabled ? 'Отключить' : 'Включить'}" aria-label="\${p.enabled ? 'Отключить' : 'Включить'}" onclick="toggleProject('\${p.id}')">\${actionIcon(p.enabled ? 'pause' : 'play')}</button>
-              <button class="icon-button secondary" title="Новый API-ключ" aria-label="Новый API-ключ" onclick="rotateKey('\${p.id}')">\${actionIcon('key')}</button>
-              <button class="icon-button secondary" title="Редактировать" aria-label="Редактировать" onclick="editProject('\${p.id}')">\${actionIcon('edit')}</button>
-              <button class="icon-button danger" title="Удалить" aria-label="Удалить" onclick="deleteProject('\${p.id}', this)">\${actionIcon('trash')}</button>
+              <button class="icon-button secondary" title="\${p.enabled ? 'Disable' : 'Enable'}" aria-label="\${p.enabled ? 'Disable' : 'Enable'}" onclick="toggleProject('\${p.id}')">\${actionIcon(p.enabled ? 'pause' : 'play')}</button>
+              <button class="icon-button secondary" title="Rotate API key" aria-label="Rotate API key" onclick="rotateKey('\${p.id}')">\${actionIcon('key')}</button>
+              <button class="icon-button secondary" title="Edit" aria-label="Edit" onclick="editProject('\${p.id}')">\${actionIcon('edit')}</button>
+              <button class="icon-button danger" title="Delete" aria-label="Delete" onclick="deleteProject('\${p.id}', this)">\${actionIcon('trash')}</button>
             </div>
           </td>
         </tr>
-      \`).join('') || '<tr><td colspan="6" class="muted">' + (status === 'all' ? 'Проектов пока нет' : 'Нет проектов с выбранным статусом') + '</td></tr>';
+      \`).join('') || '<tr><td colspan="6" class="muted">' + (status === 'all' ? 'No projects yet' : 'No projects match this status') + '</td></tr>';
       renderPageButtons(projectsPageNumbers, projectsPrev, projectsNext, projectsPage, lastPage);
-      document.getElementById('projects-page').textContent = pageRange(projectsPage, limit, visibleProjects.length, '0 проектов');
+      document.getElementById('projects-page').textContent = pageRange(projectsPage, limit, visibleProjects.length, '0 projects');
       document.getElementById('projects-table-wrap').scrollTop = 0;
     }
 
@@ -889,7 +889,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     });
 
     function pageRange(page, limit, total, emptyLabel) {
-      return total ? ((page - 1) * limit + 1) + '–' + Math.min(page * limit, total) + ' из ' + total : emptyLabel;
+      return total ? ((page - 1) * limit + 1) + '–' + Math.min(page * limit, total) + ' of ' + total : emptyLabel;
     }
 
     function renderPageButtons(numbers, prev, next, page, lastPage) {
@@ -899,7 +899,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const restoreFocus = numbers.contains(document.activeElement);
       numbers.innerHTML = pages.map((number, i) => {
         const gap = i > 0 && number - pages[i - 1] > 1 ? '<span class="pagination-gap" aria-hidden="true">…</span>' : '';
-        return gap + '<button type="button" data-page="' + number + '" aria-label="Страница ' + number + '"' +
+        return gap + '<button type="button" data-page="' + number + '" aria-label="Page ' + number + '"' +
           (number === page ? ' aria-current="page"' : '') + '>' + number + '</button>';
       }).join('');
       if (restoreFocus) numbers.querySelector('[aria-current]').focus();
@@ -925,7 +925,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         jobsPage = page;
         jobsLastPage = lastPage;
         renderPageButtons(jobsPageNumbers, jobsPrev, jobsNext, page, lastPage);
-        document.getElementById('jobs-page').textContent = pageRange(page, limit, data.total, '0 задач');
+        document.getElementById('jobs-page').textContent = pageRange(page, limit, data.total, '0 jobs');
       } catch (err) {
         if (request === jobsRequest) {
           error.textContent = err.message;
@@ -948,7 +948,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
             <td class="mono muted">\${new Date(j.run_at).toISOString().replace('T', ' ').slice(0, 19)}</td>
           </tr>
         \`;
-      }).join('') || '<tr><td colspan="6" class="muted">Задач пока нет</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="muted">No jobs yet</td></tr>';
       document.getElementById('jobs-table-wrap').scrollTop = 0;
     }
 
@@ -974,17 +974,17 @@ const ADMIN_HTML = `<!DOCTYPE html>
       if (!project || projectSubmit.disabled) return;
       resetProjectForm();
       editingId = id;
-      document.getElementById('project-form-title').textContent = 'Редактировать проект';
+      document.getElementById('project-form-title').textContent = 'Edit Project';
       projectForm.elements.namedItem('name').value = project.name;
       projectForm.elements.namedItem('callbackUrl').value = project.callback_url;
       projectForm.elements.namedItem('allowedTypes').value = project.allowed_types.join(', ');
-      projectSubmit.textContent = 'Сохранить';
+      projectSubmit.textContent = 'Save changes';
       projectDialog.showModal();
     }
 
     async function deleteProject(id, button) {
       const project = projects.find(p => p.id === id);
-      if (!project || !confirm('Удалить проект «' + project.name + '» вместе со всеми его задачами и историей попыток?')) return;
+      if (!project || !confirm('Delete project “' + project.name + '” and remove all its jobs and delivery history?')) return;
       const error = document.getElementById('project-error');
       error.textContent = '';
       button.disabled = true;
@@ -1001,9 +1001,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     async function rotateKey(id) {
       const name = projects.find(p => p.id === id)?.name;
-      if (!confirm('Перевыпустить API-ключ для проекта ' + name + '? Старый ключ перестанет работать.')) return;
+      if (!confirm('Rotate the API key for project ' + name + '? The old key will stop working.')) return;
       const data = await api('/admin/api/projects/' + id + '/rotate-key', { method: 'POST' });
-      showSecret('Новый API-ключ для ' + name, data.apiKey, null);
+      showSecret('New API key for ' + name, data.apiKey, null);
     }
 
     document.getElementById('create-form').addEventListener('submit', async (e) => {
@@ -1025,7 +1025,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
             allowedTypes,
           }),
         });
-        if (!id) showSecret('Проект ' + data.project.name + ' создан', data.apiKey, data.webhookSecret);
+        if (!id) showSecret('Project ' + data.project.name + ' created', data.apiKey, data.webhookSecret);
         projectDialog.close();
         resetProjectForm();
         await loadAll();
@@ -1058,7 +1058,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
 </html>`;
 
 const DOCS_HTML = `<!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1162,28 +1162,28 @@ const DOCS_HTML = `<!DOCTYPE html>
     <div class="topbar">
       <div>
         <h1>schedule-ms · API Docs</h1>
-        <p class="subtitle">Руководство по интеграции, методам API и проверке подписи вебхуков</p>
+        <p class="subtitle">Integration guide, API endpoints, and webhook signature verification</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button type="button" class="btn" id="copy-doc-btn" style="cursor:pointer; border-color:rgba(0,255,157,0.45); color:#00ff9d;">Скопировать доку (Markdown)</button>
-        <a href="/admin" class="btn">← Назад в админку</a>
+        <button type="button" class="btn" id="copy-doc-btn" style="cursor:pointer; border-color:rgba(0,255,157,0.45); color:#00ff9d;">Copy as Markdown</button>
+        <a href="/admin" class="btn">← Back to admin</a>
       </div>
     </div>
 
     <div class="card">
-      <h2>1. Авторизация</h2>
-      <p>Все запросы к <code>/jobs</code> требуют API-ключ проекта в заголовке:</p>
+      <h2>1. Authentication</h2>
+      <p>Send the project API key in the header of every <code>/jobs</code> request.</p>
       <pre>Authorization: Bearer &lt;api_key&gt;</pre>
       <ul>
-        <li>Отсутствующий, неверный или отключённый ключ → <code>401 Unauthorized</code></li>
-        <li>Запрос чужой задачи по ID → <code>404 Not Found</code></li>
+        <li>Missing, invalid, or disabled key → <code>401 Unauthorized</code></li>
+        <li>Request for a job belonging to another project → <code>404 Not Found</code></li>
       </ul>
     </div>
 
     <div class="card">
-      <h2>2. Методы API</h2>
+      <h2>2. API Endpoints</h2>
 
-      <h3><span class="method">POST</span> /jobs — Поставить задачу</h3>
+      <h3><span class="method">POST</span> /jobs — Schedule a job</h3>
       <pre>{
   "type": "steply.timer",
   "run_at": "2026-12-01T10:00:00Z",
@@ -1191,32 +1191,32 @@ const DOCS_HTML = `<!DOCTYPE html>
   "idempotency_key": "steply.timer:t_123"
 }</pre>
       <ul>
-        <li><code>type</code> — должен входить в <code>allowed_types</code> проекта.</li>
-        <li><code>run_at</code> — RFC 3339 с часовым поясом (<code>Z</code> или <code>±HH:MM</code>).</li>
-        <li><code>payload</code> — JSON-объект до 16 КиБ.</li>
-        <li><code>201</code> — создано, <code>200</code> — повтор с теми же данными, <code>409</code> — конфликт данных, <code>429</code> — лимит.</li>
+        <li><code>type</code> — must be listed in the project’s <code>allowed_types</code>.</li>
+        <li><code>run_at</code> — RFC 3339 with a time zone offset (<code>Z</code> or <code>±HH:MM</code>).</li>
+        <li><code>payload</code> — JSON object up to 16 KiB.</li>
+        <li><code>201</code> — created, <code>200</code> for a repeat with the same data, <code>409</code> for conflicting data, and <code>429</code> when rate limited.</li>
       </ul>
 
-      <h3><span class="method">GET</span> /jobs/:id — Статус задачи</h3>
-      <p>Возвращает статус (<code>pending</code>, <code>running</code>, <code>delivered</code>, <code>failed</code>, <code>cancelled</code>), сроки и число попыток.</p>
+      <h3><span class="method">GET</span> /jobs/:id — Get job status</h3>
+      <p>Returns the status (<code>pending</code>, <code>running</code>, <code>delivered</code>, <code>failed</code>, <code>cancelled</code>), timestamps, and attempt count.</p>
 
-      <h3><span class="method">DELETE</span> /jobs/:id — Отменить задачу</h3>
+      <h3><span class="method">DELETE</span> /jobs/:id — Cancel a job</h3>
       <ul>
-        <li><code>pending</code> или уже <code>cancelled</code> → <code>204 No Content</code></li>
-        <li><code>running</code>, <code>delivered</code> или <code>failed</code> → <code>409 Conflict</code></li>
+        <li><code>pending</code> or already <code>cancelled</code> → <code>204 No Content</code></li>
+        <li><code>running</code>, <code>delivered</code> or <code>failed</code> → <code>409 Conflict</code></li>
       </ul>
 
-      <h3>Служебные</h3>
+      <h3>Service Endpoints</h3>
       <ul>
         <li><code>GET /health</code> → <code>200 {"status":"ok"}</code></li>
         <li><code>GET /uptime</code> → <code>200 {"startedAt":"...","uptimeSeconds":123}</code></li>
-        <li><code>POST /internal/wake</code> (заголовок <code>Authorization: Bearer &lt;INTERNAL_WAKE_KEY&gt;</code>) → будит воркер.</li>
+        <li><code>POST /internal/wake</code> (<code>Authorization: Bearer &lt;INTERNAL_WAKE_KEY&gt;</code> header) → wakes the worker.</li>
       </ul>
     </div>
 
     <div class="card">
-      <h2>3. Приём вебхука и проверка подписи</h2>
-      <p>Сервис отправляет <code>POST</code> на <code>callback_url</code> проекта с заголовками <code>X-Webhook-Timestamp</code> и <code>X-Webhook-Signature: v1=&lt;hex&gt;</code>:</p>
+      <h2>3. Receiving and Verifying Webhooks</h2>
+      <p>The service sends a <code>POST</code> to the project’s <code>callback_url</code> with the <code>X-Webhook-Timestamp</code> and <code>X-Webhook-Signature: v1=&lt;hex&gt;</code> headers.</p>
       <pre>{
   "job_id": "550e8400-e29b-41d4-a716-446655440000",
   "type": "steply.timer",
@@ -1224,19 +1224,19 @@ const DOCS_HTML = `<!DOCTYPE html>
   "payload": { "timer_id": "t_123" }
 }</pre>
       <ul>
-        <li>Проверьте, что <code>|now - X-Webhook-Timestamp| &lt;= 300</code> секунд.</li>
-        <li>Вычислите <code>HMAC-SHA256(webhook_secret, "&lt;timestamp&gt;.&lt;raw_body&gt;")</code> и сравните с <code>v1=&lt;hex&gt;</code> через <code>crypto.timingSafeEqual</code>.</li>
-        <li>Дедуплицируйте по <code>job_id</code> (доставка <em>at-least-once</em>).</li>
+        <li>Check that <code>|now - X-Webhook-Timestamp| &lt;= 300</code> seconds.</li>
+        <li>Compute <code>HMAC-SHA256(webhook_secret, "&lt;timestamp&gt;.&lt;raw_body&gt;")</code> and compare it with <code>v1=&lt;hex&gt;</code> using <code>crypto.timingSafeEqual</code>.</li>
+        <li>Deduplicate by <code>job_id</code> because delivery is <em>at least once</em>.</li>
       </ul>
     </div>
 
     <div class="card">
-      <h2>4. Повторы при ошибках</h2>
+      <h2>4. Retry Policy</h2>
       <ul>
-        <li>Всего 5 попыток, таймаут запроса 10 секунд, редиректы отключены.</li>
+        <li>Up to five attempts, with a 10-second request timeout and redirects disabled.</li>
         <li><code>2xx</code> → <code>delivered</code>.</li>
-        <li>Сетевая ошибка, таймаут, <code>408</code>, <code>429</code>, <code>5xx</code> → повторы через <strong>5с → 30с → 2м → 10м</strong>, затем <code>failed</code>.</li>
-        <li>Остальные HTTP-коды (<code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>3xx</code>) → сразу <code>failed</code>.</li>
+        <li>Network errors, timeouts, <code>408</code>, <code>429</code>, and <code>5xx</code> trigger retries after <strong>5s → 30s → 2m → 10m</strong>, then the job is marked <code>failed</code>.</li>
+        <li>Other HTTP codes, including <code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, and <code>3xx</code>, mark the job <code>failed</code> immediately.</li>
       </ul>
     </div>
   </div>
@@ -1302,7 +1302,7 @@ Other HTTP codes -> failed.\`;
       const btn = e.currentTarget;
       navigator.clipboard.writeText(DOC_MD).then(() => {
         const prev = btn.textContent;
-        btn.textContent = 'Скопировано ✓';
+        btn.textContent = 'Copied ✓';
         setTimeout(() => { btn.textContent = prev; }, 1500);
       });
     });
@@ -1394,7 +1394,7 @@ export function registerAdminRoutes(
   app.get<{ Querystring: { days?: string } }>('/admin/api/analytics', { preHandler: requireAdmin }, async (request, reply) => {
     const days = Number(request.query.days ?? 14);
     if (![7, 14, 30].includes(days)) {
-      return reply.code(400).send({ error: 'Выберите период 7, 14 или 30 дней' });
+      return reply.code(400).send({ error: 'Choose a period of 7, 14, or 30 days' });
     }
 
     const [timeline, totals] = await Promise.all([
@@ -1486,7 +1486,7 @@ export function registerAdminRoutes(
     if (typeof body?.name !== 'string' || !body.name.trim() ||
         typeof body.callbackUrl !== 'string' || !Array.isArray(body.allowedTypes) ||
         !body.allowedTypes.length || body.allowedTypes.some(type => typeof type !== 'string' || !type.trim())) {
-      return reply.code(400).send({ error: 'Укажите название, Callback URL и хотя бы один тип задач' });
+      return reply.code(400).send({ error: 'Enter a name, callback URL, and at least one job type' });
     }
     const callbackUrl = body.callbackUrl.trim();
     try {
@@ -1500,11 +1500,11 @@ export function registerAdminRoutes(
          RETURNING id, name, callback_url, allowed_types, enabled`,
         [body.name.trim(), callbackUrl, body.allowedTypes.map(type => type.trim()), request.params.id]
       );
-      if (!result.rowCount) return reply.code(404).send({ error: 'Проект не найден' });
+      if (!result.rowCount) return reply.code(404).send({ error: 'Project not found' });
       return { project: result.rows[0] };
     } catch (err) {
       if (err instanceof Error && 'code' in err && err.code === '23505') {
-        return reply.code(409).send({ error: 'Проект с таким названием уже существует' });
+        return reply.code(409).send({ error: 'A project with that name already exists' });
       }
       throw err;
     }
@@ -1512,7 +1512,7 @@ export function registerAdminRoutes(
 
   app.delete<{ Params: { id: string } }>('/admin/api/projects/:id', projectMutation, async (request, reply) => {
     const result = await pool.query('DELETE FROM projects WHERE id = $1', [request.params.id]);
-    if (!result.rowCount) return reply.code(404).send({ error: 'Проект не найден' });
+    if (!result.rowCount) return reply.code(404).send({ error: 'Project not found' });
     return reply.code(204).send();
   });
 
@@ -1545,7 +1545,7 @@ export function registerAdminRoutes(
     const limit = Number(request.query.limit ?? 50);
     const offset = (page - 1) * limit;
     if (!Number.isSafeInteger(page) || page < 1 || ![10, 25, 50, 100].includes(limit) || !Number.isSafeInteger(offset)) {
-      return reply.code(400).send({ error: 'Некорректная страница или число строк' });
+      return reply.code(400).send({ error: 'Invalid page number or page size' });
     }
     const [res, count] = await Promise.all([pool.query(
       `SELECT j.id, p.name AS project_name, j.type, j.status,
