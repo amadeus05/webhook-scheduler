@@ -398,8 +398,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .icon-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
     .container:has(.table-panel:not([hidden])) { height: 100dvh; display: flex; flex-direction: column; }
     .container:has(.table-panel:not([hidden])) .topbar { flex: none; margin-bottom: 16px; }
-    #project-error:empty { display: none; }
     .toast { position: fixed; top: 18px; right: 18px; z-index: 10; max-width: min(340px, calc(100vw - 36px)); padding: 12px 16px; border-radius: 12px; background: #302a43; color: #ffd3e0; box-shadow: 0 8px 28px #100e20a0; font-size: 14px; overflow-wrap: anywhere; }
+    .toast.success { background: #283748; color: #b6f3d8; }
     .toast:not([hidden]) { animation: toast-in 160ms ease-out; }
     @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
     @media (prefers-reduced-motion: reduce) { .toast:not([hidden]) { animation: none; } }
@@ -446,7 +446,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
-    .error { color: #ff6aa8; font-size: 13px; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -525,7 +524,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
             <span id="project-types-hint" class="field-hint">Separate types with commas.</span>
           </div>
         </div>
-        <div id="create-error" class="error" role="alert"></div>
+        <div id="project-dialog-toast" class="toast" role="alert" hidden></div>
         <div class="form-actions">
           <button type="button" id="cancel-edit" class="secondary">Cancel</button>
           <button type="submit" id="project-submit">Create project</button>
@@ -536,7 +535,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <div class="card table-card">
       <div class="card-header"><h2>Project List</h2><button type="button" id="new-project">New Project</button></div>
       <div id="secret-result" class="secret-box" style="display:none;"></div>
-      <div id="project-error" class="error" role="alert"></div>
       <div id="projects-table-wrap" class="table-wrap" tabindex="0" aria-label="Projects table">
         <table>
           <thead>
@@ -723,7 +721,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       projectForm.reset();
       document.getElementById('project-form-title').textContent = 'New Project';
       projectSubmit.textContent = 'Create project';
-      document.getElementById('create-error').textContent = '';
+      document.getElementById('project-dialog-toast').hidden = true;
     }
 
     document.getElementById('new-project').addEventListener('click', () => {
@@ -735,34 +733,44 @@ const ADMIN_HTML = `<!DOCTYPE html>
       if (projectSubmit.disabled) event.preventDefault();
     });
 
-    function copyText(text, btn) {
-      navigator.clipboard.writeText(text).then(() => {
-        const prev = btn.textContent;
-        btn.textContent = 'Copied';
-        setTimeout(() => { btn.textContent = prev; }, 1200);
-      });
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Copied to clipboard.');
+      } catch {
+        showToast('Could not copy to clipboard.', 'error');
+      }
     }
 
     function showSecret(title, apiKey, webhookSecret) {
       const box = document.getElementById('secret-result');
       box.style.display = 'block';
       box.innerHTML = '<strong>' + escapeHtml(title) + '</strong> <span class="muted">(save these credentials now)</span>'
-        + '<div class="secret-line"><span>API Key: ' + apiKey + '</span><button class="sm secondary" onclick="copyText(\\'' + apiKey + '\\', this)">Copy</button></div>'
-        + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\', this)">Copy</button></div>' : '');
+        + '<div class="secret-line"><span>API Key: ' + apiKey + '</span><button class="sm secondary" onclick="copyText(\\'' + apiKey + '\\')">Copy</button></div>'
+        + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\')">Copy</button></div>' : '');
     }
 
     let toastTimer;
-    function showLoadError(error) {
-      const toast = document.getElementById('admin-toast');
-      const message = error instanceof TypeError ? 'Could not load data. Try refreshing.' : error.message;
-      if (!toast.hidden && toast.textContent === message) return;
+    let activeToast;
+    function showToast(message, tone = 'success') {
+      const toast = document.getElementById(projectDialog.open ? 'project-dialog-toast' : 'admin-toast');
+      if (activeToast === toast && !toast.hidden && toast.textContent === message && toast.dataset.tone === tone) return;
       clearTimeout(toastTimer);
+      if (activeToast && activeToast !== toast) activeToast.hidden = true;
+      activeToast = toast;
+      toast.dataset.tone = tone;
+      toast.classList.toggle('success', tone === 'success');
+      toast.setAttribute('role', tone === 'error' ? 'alert' : 'status');
       toast.hidden = false;
       toast.textContent = message;
       toastTimer = setTimeout(() => {
         toast.hidden = true;
         toast.textContent = '';
       }, 3500);
+    }
+
+    function showError(error, networkMessage = 'Could not load data. Try refreshing.') {
+      showToast(error instanceof TypeError ? networkMessage : error.message, 'error');
     }
 
     async function api(url, opts) {
@@ -853,7 +861,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         }
       } catch (err) {
         if (request !== analyticsRequest) return;
-        showLoadError(err);
+        showError(err);
       }
     }
 
@@ -879,8 +887,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
           <td class="mono">\${p.pending_jobs} / \${p.total_jobs}</td>
           <td>
             <div class="actions">
-              <button class="icon-button secondary" title="\${p.enabled ? 'Disable' : 'Enable'}" aria-label="\${p.enabled ? 'Disable' : 'Enable'}" onclick="toggleProject('\${p.id}')">\${actionIcon(p.enabled ? 'pause' : 'play')}</button>
-              <button class="icon-button secondary" title="Rotate API key" aria-label="Rotate API key" onclick="rotateKey('\${p.id}')">\${actionIcon('key')}</button>
+              <button class="icon-button secondary" title="\${p.enabled ? 'Disable' : 'Enable'}" aria-label="\${p.enabled ? 'Disable' : 'Enable'}" onclick="toggleProject('\${p.id}', this)">\${actionIcon(p.enabled ? 'pause' : 'play')}</button>
+              <button class="icon-button secondary" title="Rotate API key" aria-label="Rotate API key" onclick="rotateKey('\${p.id}', this)">\${actionIcon('key')}</button>
               <button class="icon-button secondary" title="Edit" aria-label="Edit" onclick="editProject('\${p.id}')">\${actionIcon('edit')}</button>
               <button class="icon-button danger" title="Delete" aria-label="Delete" onclick="deleteProject('\${p.id}', this)">\${actionIcon('trash')}</button>
             </div>
@@ -939,7 +947,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         document.getElementById('jobs-page').textContent = pageRange(page, limit, data.total, '0 jobs');
       } catch (err) {
         if (request === jobsRequest) {
-          showLoadError(err);
+          showError(err);
           renderPageButtons(jobsPageNumbers, jobsPrev, jobsNext, jobsPage, jobsLastPage);
         }
         return;
@@ -975,9 +983,17 @@ const ADMIN_HTML = `<!DOCTYPE html>
       await Promise.all([loadProjects(), loadJobs()]);
     }
 
-    async function toggleProject(id) {
-      await api('/admin/api/projects/' + id + '/toggle', { method: 'POST' });
-      await loadProjects();
+    async function toggleProject(id, button) {
+      button.disabled = true;
+      try {
+        const project = await api('/admin/api/projects/' + id + '/toggle', { method: 'POST' });
+        showToast(project.enabled ? 'Project enabled.' : 'Project disabled.');
+        await loadProjects().catch(showError);
+      } catch (err) {
+        showError(err, 'Could not change the project status.');
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function editProject(id) {
@@ -996,31 +1012,36 @@ const ADMIN_HTML = `<!DOCTYPE html>
     async function deleteProject(id, button) {
       const project = projects.find(p => p.id === id);
       if (!project || !confirm('Delete project “' + project.name + '” and remove all its jobs and delivery history?')) return;
-      const error = document.getElementById('project-error');
-      error.textContent = '';
       button.disabled = true;
       try {
         await api('/admin/api/projects/' + id, { method: 'DELETE' });
         if (editingId === id) resetProjectForm();
-        await loadAll();
+        showToast('Project deleted.');
+        await refreshDashboard();
       } catch (err) {
-        error.textContent = err.message;
+        showError(err, 'Could not delete the project.');
       } finally {
         button.disabled = false;
       }
     }
 
-    async function rotateKey(id) {
+    async function rotateKey(id, button) {
       const name = projects.find(p => p.id === id)?.name;
-      if (!confirm('Rotate the API key for project ' + name + '? The old key will stop working.')) return;
-      const data = await api('/admin/api/projects/' + id + '/rotate-key', { method: 'POST' });
-      showSecret('New API key for ' + name, data.apiKey, null);
+      if (!name || !confirm('Rotate the API key for project ' + name + '? The old key will stop working.')) return;
+      button.disabled = true;
+      try {
+        const data = await api('/admin/api/projects/' + id + '/rotate-key', { method: 'POST' });
+        showSecret('New API key for ' + name, data.apiKey, null);
+        showToast('API key rotated.');
+      } catch (err) {
+        showError(err, 'Could not rotate the API key.');
+      } finally {
+        button.disabled = false;
+      }
     }
 
     document.getElementById('create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('create-error');
-      errEl.textContent = '';
       const fd = new FormData(e.target);
       const allowedTypes = String(fd.get('allowedTypes') || '')
         .split(',').map(s => s.trim()).filter(Boolean);
@@ -1039,9 +1060,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
         if (!id) showSecret('Project ' + data.project.name + ' created', data.apiKey, data.webhookSecret);
         projectDialog.close();
         resetProjectForm();
-        await loadAll();
+        showToast(id ? 'Project updated.' : 'Project created.');
+        await refreshDashboard();
       } catch (err) {
-        errEl.textContent = err.message;
+        showError(err, id ? 'Could not update the project.' : 'Could not create the project.');
       } finally {
         projectSubmit.disabled = cancelEdit.disabled = false;
       }
@@ -1051,7 +1073,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       try {
         await Promise.all([loadAll(), refreshAnalyticsIfVisible()]);
       } catch (err) {
-        showLoadError(err);
+        showError(err);
       }
     }
 
