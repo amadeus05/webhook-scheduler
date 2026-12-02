@@ -142,7 +142,30 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .overview-grid { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: 26px; }
     .overview-grid .stats { margin: 0; }
     .overview-grid .card { margin: 0; }
-    .overview-grid #queue-card { background: transparent; border: 0; padding: 0 0 0 12px; }
+    .analytics-chart { min-width: 0; }
+    .analytics-chart > .card-header { margin-bottom: 10px; }
+    .analytics-chart h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .analytics-chart select { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; color: var(--text); background: #1b1c30; font: inherit; font-size: 12px; }
+    .trend-plot { display: block; width: 100%; height: 145px; }
+    .trend-plot text { fill: var(--muted); font-size: 10px; }
+    .analytics-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; margin-top: 32px; }
+    .analytics-bottom h3 { margin: 0 0 12px; font-size: 15px; font-weight: 550; }
+    .analytics-projects, .analytics-status, .analytics-sparks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .analytics-project, .analytics-spark, .analytics-status > div { background: #25273e; border-radius: 12px; padding: 14px; min-width: 0; }
+    .analytics-project-top, .analytics-project-bottom, .analytics-status > div, .spark-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .analytics-project-top strong { overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+    .analytics-project-url { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 4px 0 15px; }
+    .analytics-project-bottom { flex-wrap: wrap; }
+    .analytics-project-bottom a { border: 1px solid #68607e; border-radius: 8px; padding: 4px 8px; color: var(--text); text-decoration: none; font-size: 12px; }
+    .analytics-project-bottom a:hover { background: #38314f; }
+    .analytics-project-icon, .analytics-status-icon { width: 26px; height: 26px; display: grid; place-items: center; flex: none; border-radius: 8px; background: #413761; color: #ffb35c; }
+    .analytics-project-icon svg, .analytics-status-icon svg { width: 15px; height: 15px; }
+    .analytics-status > div { justify-content: flex-start; font-size: 12px; }
+    .analytics-status > div strong { margin-left: auto; font-weight: 550; }
+    .analytics-sparks { margin-top: 14px; }
+    .analytics-spark .trend-plot { height: 55px; margin-top: 8px; }
+    .spark-heading { font-size: 12px; }
+    .spark-heading strong { font-size: 15px; font-weight: 550; }
     .project-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: 28px; color: var(--text); border: 1px solid #454664; border-radius: 20px; background: linear-gradient(145deg, #292943, #222339); box-shadow: 0 28px 90px #10101ccb; }
     .project-dialog::backdrop { background: #111221ba; backdrop-filter: blur(4px); }
     .project-dialog h2 { margin: 0; font-size: 23px; font-weight: 650; }
@@ -151,17 +174,12 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .project-dialog .field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
     .form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     #secret-result { margin-bottom: 18px; }
-    .queue-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 12px 0; }
-    .queue-row span:first-child { overflow-wrap: anywhere; }
-    .queue-row meter { appearance: none; width: 100%; height: 8px; }
-    .queue-row meter::-webkit-meter-bar { background: #303149; border: none; border-radius: 8px; }
-    .queue-row meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #72cbdc, #8364d4); border-radius: 8px; }
     @media (max-width: 1180px) {
       .overview-grid { grid-template-columns: minmax(0, 1fr); }
-      .overview-grid #queue-card { padding-left: 0; }
     }
     @media (max-width: 700px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .analytics-bottom { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 580px) {
       .shell { grid-template-columns: minmax(0, 1fr); }
@@ -170,7 +188,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .nav-link[aria-current]::before { left: 33%; right: 33%; top: auto; bottom: 0; width: auto; height: 2px; border-radius: 4px 4px 0 0; }
       .container { padding-top: 24px; }
       .card, .stat { padding: 14px; }
-      .queue-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
     }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
     input {
@@ -394,10 +411,28 @@ const ADMIN_HTML = `<!DOCTYPE html>
       <div class="stat"><div class="stat-icon" data-icon="clock"></div><div class="stat-label">Задачи в ожидании</div><div class="stat-val" id="stat-pending">—</div></div>
       <div class="stat"><div class="stat-icon" data-icon="docs"></div><div class="stat-label">Всего задач</div><div class="stat-val" id="stat-total">—</div></div>
     </div>
-    <div class="card" id="queue-card" hidden>
-      <div class="card-header"><h2>Задачи в ожидании по проектам</h2><a href="#jobs" class="muted">Все задачи</a></div>
-      <div id="queue-overview"></div>
+    <div class="analytics-chart">
+      <div class="card-header">
+        <h3>Новые задачи по дням</h3>
+        <select id="analytics-days" aria-label="Период аналитики"><option value="7">7 дней</option><option value="14" selected>14 дней</option><option value="30">30 дней</option></select>
+      </div>
+      <div id="analytics-created"></div>
+      <p id="analytics-error" class="error" role="alert" hidden></p>
     </div>
+    </div>
+    <div class="analytics-bottom">
+      <div>
+        <h3>Последние проекты</h3>
+        <div id="analytics-projects" class="analytics-projects"></div>
+      </div>
+      <div>
+        <h3>Состояние задач</h3>
+        <div id="analytics-status" class="analytics-status"></div>
+        <div class="analytics-sparks">
+          <div class="analytics-spark"><div class="spark-heading"><span>Доставлено за период</span><strong id="analytics-delivered-total">—</strong></div><div id="analytics-delivered"></div></div>
+          <div class="analytics-spark"><div class="spark-heading"><span>Ошибки за период</span><strong id="analytics-failed-total">—</strong></div><div id="analytics-failed"></div></div>
+        </div>
+      </div>
     </div>
     </section>
 
@@ -496,6 +531,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     let jobsPage = 1;
     let jobsLastPage = 1;
     let jobsRequest = 0;
+    let analyticsRequest = 0;
+    const analyticsDays = document.getElementById('analytics-days');
     const fixtureJobs = new URLSearchParams(location.search).get('fixtures') === 'jobs'
       ? Array.from({ length: 100 }, (_, index) => {
           const project = ['Steply', 'Deep Memorise', 'Daily Digest'][index % 3];
@@ -517,6 +554,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
       bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
       activity: '<path d="M3 12h4l3-6 4 12 3-6h4"/>',
       refresh: '<path d="M20 7v5h-5M4 17v-5h5M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/>',
+      check: '<path d="m5 12 4 4L19 6"/>',
+      alert: '<path d="M12 8v4m0 4h.01M3 19l9-15 9 15z"/>',
       folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
       docs: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>',
@@ -617,14 +656,76 @@ const ADMIN_HTML = `<!DOCTYPE html>
       document.getElementById('stat-pending').textContent = projects.reduce((s, p) => s + p.pending_jobs, 0);
       document.getElementById('stat-total').textContent = projects.reduce((s, p) => s + p.total_jobs, 0);
 
-      const queued = projects.filter(p => p.pending_jobs > 0).sort((a, b) => b.pending_jobs - a.pending_jobs);
-      document.getElementById('queue-card').hidden = projects.length === 0;
-      document.getElementById('queue-overview').innerHTML = queued.map(p =>
-        '<div class="queue-row"><span>' + escapeHtml(p.name) + '</span><meter aria-label="Задач в ожидании" min="0" max="' + queued[0].pending_jobs + '" value="' + p.pending_jobs + '"></meter><span class="mono">' + p.pending_jobs + '</span></div>'
-      ).join('') || '<p class="muted">Нет задач в ожидании</p>';
+      document.getElementById('analytics-projects').innerHTML = projects.slice(0, 4).map(p => \`
+        <article class="analytics-project">
+          <div class="analytics-project-top"><strong>\${escapeHtml(p.name)}</strong><span class="analytics-project-icon">\${actionIcon('folder')}</span></div>
+          <span class="analytics-project-url mono muted">\${escapeHtml(p.callback_url)}</span>
+          <div class="analytics-project-bottom"><span class="muted">В ожидании · \${p.pending_jobs}</span><a href="#projects" data-open-project="\${p.id}">Открыть</a></div>
+        </article>
+      \`).join('') || '<p class="muted">Проектов пока нет</p>';
 
       renderProjects();
     }
+
+    document.getElementById('analytics-projects').addEventListener('click', event => {
+      const link = event.target.closest('[data-open-project]');
+      if (!link) return;
+      event.preventDefault();
+      location.hash = link.hash;
+      showSection();
+      editProject(link.dataset.openProject);
+    });
+
+    function renderTrend(id, days, key, label, color, showAxes = false) {
+      const width = showAxes ? 420 : 180;
+      const height = showAxes ? 140 : 54;
+      const left = showAxes ? 30 : 3;
+      const right = width - 6;
+      const top = 9;
+      const bottom = height - (showAxes ? 23 : 5);
+      const values = days.map(day => day[key]);
+      const maximum = Math.max(1, ...values);
+      const step = Math.max(1, Math.ceil(maximum / 3));
+      const scale = showAxes ? step * 3 : maximum;
+      const x = i => left + i * (right - left) / (days.length - 1);
+      const y = value => bottom - value * (bottom - top) / scale;
+      const points = values.map((value, i) => x(i).toFixed(1) + ',' + y(value).toFixed(1)).join(' ');
+      const axes = showAxes ? [0, step, 2 * step, 3 * step].map(value =>
+        '<path d="M' + left + ' ' + y(value) + 'H' + right + '" stroke="#4b4d65" stroke-dasharray="3 4"/><text x="0" y="' + (y(value) + 3) + '">' + value + '</text>'
+      ).join('') + [0, Math.floor((days.length - 1) / 2), days.length - 1].map((i, index) =>
+        '<text x="' + x(i) + '" y="' + (height - 5) + '" text-anchor="' + ['start', 'middle', 'end'][index] + '">' + escapeHtml(days[i].day.slice(5).split('-').reverse().join('.')) + '</text>'
+      ).join('') : '';
+      const gradientId = id + '-gradient';
+      document.getElementById(id).innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Всего: ' + values.reduce((sum, value) => sum + value, 0) + '">' +
+        '<defs><linearGradient id="' + gradientId + '"><stop stop-color="' + color[0] + '"/><stop offset="1" stop-color="' + color[1] + '"/></linearGradient></defs>' + axes +
+        '<polyline points="' + points + '" fill="none" stroke="url(#' + gradientId + ')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    async function loadAnalytics() {
+      const request = ++analyticsRequest;
+      const error = document.getElementById('analytics-error');
+      error.hidden = true;
+      try {
+        const { days, statuses } = await api('/admin/api/analytics?days=' + analyticsDays.value);
+        if (request !== analyticsRequest) return;
+        document.getElementById('analytics-status').innerHTML = [
+          ['pending', 'В ожидании', 'clock'], ['running', 'В работе', 'activity'],
+          ['delivered', 'Доставлено', 'check'], ['failed', 'Ошибки', 'alert'],
+        ].map(([key, label, icon]) => '<div><span class="analytics-status-icon">' + actionIcon(icon) + '</span><span>' + label + '</span><strong>' + (statuses[key] ?? 0) + '</strong></div>').join('');
+        renderTrend('analytics-created', days, 'created', 'Новые задачи по дням, UTC', ['#61c8df', '#8c6ae2'], true);
+        renderTrend('analytics-delivered', days, 'delivered', 'Доставленные задачи по дням', ['#6155a8', '#a887f0']);
+        renderTrend('analytics-failed', days, 'failed', 'Неудачные задачи по дням', ['#fa6e8b', '#ffa087']);
+        for (const key of ['delivered', 'failed']) {
+          document.getElementById('analytics-' + key + '-total').textContent = days.reduce((sum, day) => sum + day[key], 0);
+        }
+      } catch (err) {
+        if (request !== analyticsRequest) return;
+        error.textContent = err.message;
+        error.hidden = false;
+      }
+    }
+
+    analyticsDays.addEventListener('change', loadAnalytics);
 
     function renderProjects(page = projectsPage) {
       const status = projectStatusFilter.value;
@@ -820,13 +921,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const error = document.getElementById('load-error');
       error.textContent = '';
       try {
-        await loadAll();
+        await Promise.all([loadAll(), refreshAnalyticsIfVisible()]);
       } catch (err) {
         error.textContent = err.message;
       }
     }
 
+    function refreshAnalyticsIfVisible() {
+      if (!document.querySelector('[data-panel="overview"]').hidden) return loadAnalytics();
+    }
+
     document.getElementById('refresh-data').addEventListener('click', refreshDashboard);
+    window.addEventListener('hashchange', refreshAnalyticsIfVisible);
     refreshDashboard();
   </script>
 </body>
@@ -1145,6 +1251,51 @@ export function registerAdminRoutes(
        ORDER BY p.created_at DESC`
     );
     return { projects: res.rows };
+  });
+
+  app.get<{ Querystring: { days?: string } }>('/admin/api/analytics', { preHandler: requireAdmin }, async (request, reply) => {
+    const days = Number(request.query.days ?? 14);
+    if (![7, 14, 30].includes(days)) {
+      return reply.code(400).send({ error: 'Выберите период 7, 14 или 30 дней' });
+    }
+
+    const [timeline, totals] = await Promise.all([
+      pool.query(
+        `WITH calendar AS (
+           SELECT (NOW() AT TIME ZONE 'UTC')::date - n AS day
+           FROM generate_series(0, $1::int - 1) AS n
+         ), bounds AS (
+           SELECT MIN(day)::timestamp AT TIME ZONE 'UTC' AS period_start,
+                  (MAX(day) + 1)::timestamp AT TIME ZONE 'UTC' AS period_end
+           FROM calendar
+         ), created AS (
+           SELECT (created_at AT TIME ZONE 'UTC')::date AS day, COUNT(*)::int AS count
+           FROM jobs, bounds
+           WHERE created_at >= period_start AND created_at < period_end
+           GROUP BY 1
+         ), completed AS (
+           SELECT (finished_at AT TIME ZONE 'UTC')::date AS day,
+                  COUNT(*) FILTER (WHERE status = 'delivered')::int AS delivered,
+                  COUNT(*) FILTER (WHERE status = 'failed')::int AS failed
+           FROM jobs, bounds
+           WHERE status IN ('delivered', 'failed') AND finished_at >= period_start AND finished_at < period_end
+           GROUP BY 1
+         )
+         SELECT to_char(calendar.day, 'YYYY-MM-DD') AS day, COALESCE(created.count, 0) AS created,
+                COALESCE(completed.delivered, 0) AS delivered, COALESCE(completed.failed, 0) AS failed
+         FROM calendar
+         LEFT JOIN created USING (day)
+         LEFT JOIN completed USING (day)
+         ORDER BY calendar.day`,
+        [days]
+      ),
+      pool.query<{ status: string; count: number }>('SELECT status, COUNT(*)::int AS count FROM jobs GROUP BY status'),
+    ]);
+
+    return {
+      days: timeline.rows,
+      statuses: Object.fromEntries(totals.rows.map(({ status, count }) => [status, count])),
+    };
   });
 
   app.post('/admin/api/projects', { preHandler: requireAdmin }, async (request, reply) => {
