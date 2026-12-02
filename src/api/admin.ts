@@ -119,7 +119,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .topbar-controls select:focus-visible, .pagination select:focus-visible, .analytics-chart select:focus-visible { outline: 2px solid #a08bdc; outline-offset: 2px; }
     .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
     #refresh-data { color: #fff; }
-    #new-project, #project-submit { color: #2b1927; }
     #new-project { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 12px; color: #fff; font-weight: 300; }
     #new-project svg { width: 14px; height: 14px; }
     .topbar-controls svg { width: 17px; height: 17px; }
@@ -216,13 +215,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .project-fields { display: grid; gap: 16px; }
     .project-dialog .field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
     .form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .project-dialog .form-actions button { color: #fff; font-weight: 300; }
     .confirm-dialog { width: min(420px, calc(100% - 28px)); }
     .confirm-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; margin-bottom: 14px; background: #403351; color: #ffb86c; }
     .confirm-icon svg { width: 21px; height: 21px; }
     .confirm-dialog[data-danger] .confirm-icon { background: #4d3048; color: #ff9db9; }
     .confirm-description { margin: 10px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
     .confirm-description strong { color: var(--text); }
-    .confirm-dialog[data-danger] .confirm-accept { color: #321827; background: #ff91b0; }
+    .confirm-dialog[data-danger] .confirm-accept { background: #ff91b0; }
     #secret-result { margin-bottom: 18px; }
     @media (max-width: 1180px) {
       .overview-grid, .analytics-bottom { grid-template-columns: minmax(0, 1fr); }
