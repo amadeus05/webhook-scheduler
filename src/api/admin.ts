@@ -398,7 +398,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .icon-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
     .container:has(.table-panel:not([hidden])) { height: 100dvh; display: flex; flex-direction: column; }
     .container:has(.table-panel:not([hidden])) .topbar { flex: none; margin-bottom: 16px; }
-    #load-error:empty, #jobs-error:empty, #project-error:empty { display: none; }
+    #project-error:empty { display: none; }
+    .toast { position: fixed; top: 18px; right: 18px; z-index: 10; max-width: min(340px, calc(100vw - 36px)); padding: 12px 16px; border-radius: 12px; background: #302a43; color: #ffd3e0; box-shadow: 0 8px 28px #100e20a0; font-size: 14px; overflow-wrap: anywhere; }
+    .toast:not([hidden]) { animation: toast-in 160ms ease-out; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .toast:not([hidden]) { animation: none; } }
     .table-panel:not([hidden]), .table-card { display: flex; flex-direction: column; min-height: 0; }
     .table-card { margin-bottom: 0; padding: 14px 18px 0; }
     .table-card .card-header { margin-bottom: 10px; flex-wrap: wrap; gap: 5px 14px; }
@@ -467,7 +471,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         <button id="refresh-data" type="button" data-icon="refresh" title="Refresh data" aria-label="Refresh data"></button>
       </div>
     </header>
-    <div id="load-error" class="error" role="alert"></div>
+    <div id="admin-toast" class="toast" role="alert" hidden></div>
 
     <section data-panel="overview" aria-labelledby="section-title">
     <h2 class="overview-title">Stats &amp; Analytics</h2>
@@ -484,7 +488,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
         <select id="analytics-days" aria-label="Analytics period"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select>
       </div>
       <div id="analytics-created"></div>
-      <p id="analytics-error" class="error" role="alert" hidden></p>
     </div>
     </div>
     <div class="analytics-bottom">
@@ -572,7 +575,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
         </table>
       </div>
       ${paginationMarkup('jobs', 'Job pages')}
-      <div id="jobs-error" class="error" role="alert"></div>
     </div>
     </section>
   </main>
@@ -749,6 +751,20 @@ const ADMIN_HTML = `<!DOCTYPE html>
         + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\', this)">Copy</button></div>' : '');
     }
 
+    let toastTimer;
+    function showLoadError(error) {
+      const toast = document.getElementById('admin-toast');
+      const message = error instanceof TypeError ? 'Could not load data. Try refreshing.' : error.message;
+      if (!toast.hidden && toast.textContent === message) return;
+      clearTimeout(toastTimer);
+      toast.hidden = false;
+      toast.textContent = message;
+      toastTimer = setTimeout(() => {
+        toast.hidden = true;
+        toast.textContent = '';
+      }, 3500);
+    }
+
     async function api(url, opts) {
       const res = await fetch(url, opts);
       const data = await res.json().catch(() => ({}));
@@ -823,8 +839,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     async function loadAnalytics() {
       const request = ++analyticsRequest;
-      const error = document.getElementById('analytics-error');
-      error.hidden = true;
       try {
         const { days, statuses } = await api('/admin/api/analytics?days=' + analyticsDays.value);
         if (request !== analyticsRequest) return;
@@ -839,8 +853,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         }
       } catch (err) {
         if (request !== analyticsRequest) return;
-        error.textContent = err.message;
-        error.hidden = false;
+        showLoadError(err);
       }
     }
 
@@ -910,8 +923,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
     async function loadJobs(page = jobsPage) {
       const request = ++jobsRequest;
       const limit = Number(jobsLimit.value);
-      const error = document.getElementById('jobs-error');
-      error.textContent = '';
       jobsPrev.disabled = jobsNext.disabled = true;
       jobsPageNumbers.setAttribute('aria-busy', 'true');
       let data;
@@ -928,7 +939,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         document.getElementById('jobs-page').textContent = pageRange(page, limit, data.total, '0 jobs');
       } catch (err) {
         if (request === jobsRequest) {
-          error.textContent = err.message;
+          showLoadError(err);
           renderPageButtons(jobsPageNumbers, jobsPrev, jobsNext, jobsPage, jobsLastPage);
         }
         return;
@@ -1037,12 +1048,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
     });
 
     async function refreshDashboard() {
-      const error = document.getElementById('load-error');
-      error.textContent = '';
       try {
         await Promise.all([loadAll(), refreshAnalyticsIfVisible()]);
       } catch (err) {
-        error.textContent = err.message;
+        showLoadError(err);
       }
     }
 
