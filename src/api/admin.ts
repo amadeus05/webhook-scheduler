@@ -120,7 +120,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
     #refresh-data { color: #fff; }
     #new-project, #project-submit { color: #2b1927; }
-    #new-project { height: 34px; padding-inline: 12px; color: #fff; font-weight: 300; }
+    #new-project { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 12px; color: #fff; font-weight: 300; }
+    #new-project svg { width: 14px; height: 14px; }
     .topbar-controls svg { width: 17px; height: 17px; }
     .overview-title { margin: 0 0 22px; color: #9293a8; font-size: 19px; font-weight: 350; letter-spacing: -0.02em; }
     .stats {
@@ -554,7 +555,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </dialog>
 
     <div class="card table-card">
-      <div class="card-header"><h2>Project List</h2><button type="button" id="new-project">New Project</button></div>
+      <div class="card-header"><h2>Project List</h2><button type="button" id="new-project"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9m-4.5-4.5h9"/></svg>New Project</button></div>
       <div id="secret-result" class="secret-box" style="display:none;"></div>
       <div id="projects-table-wrap" class="table-wrap" tabindex="0" aria-label="Projects table">
         <table>
