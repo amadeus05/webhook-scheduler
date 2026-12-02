@@ -71,6 +71,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .nav-link { position: relative; }
     .nav-link:hover, .nav-link[aria-current] { background: #302b49; color: var(--text); }
     .nav-link[aria-current]::before { content: ''; position: absolute; left: -8px; top: 20%; bottom: 20%; width: 3px; border-radius: 0 4px 4px 0; background: #ffad36; }
+    .nav-logout { width: 100%; margin-top: auto; padding: 8px 2px; color: var(--muted); text-align: center; font-size: 11px; }
     .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: 44px clamp(18px, 4vw, 60px); font-family: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', sans-serif; }
     .topbar {
       display: flex;
@@ -213,6 +214,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar { height: auto; z-index: 1; flex-direction: row; gap: 4px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--border); }
       .brand { display: none; }
+      .nav-logout { margin-top: 0; }
       .nav-link[aria-current]::before { left: 33%; right: 33%; top: auto; bottom: 0; width: auto; height: 2px; border-radius: 4px 4px 0 0; }
       .container { padding-top: 24px; }
       .card, .stat { padding: 14px; }
@@ -415,6 +417,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-nav-icon="projects"></span>Проекты</a>
     <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-nav-icon="jobs"></span>Задачи</a>
     <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-nav-icon="docs"></span>API</a>
+    <span class="nav-logout" aria-hidden="true"><span class="nav-icon" data-nav-icon="logout"></span>Выйти</span>
   </nav>
   <main class="container">
     <header class="topbar">
@@ -643,6 +646,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       projects: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="3" fill="#7160b5"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="3" fill="#ffad36"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="3" fill="#59488f"/><rect x="13" y="13" width="8.5" height="8.5" rx="3" fill="#7160b5"/>',
       jobs: '<circle cx="12" cy="12" r="9.8" fill="#6756a4"/><path fill="#514388" d="M21.8 12a9.8 9.8 0 0 1-19.6 0 9.8 9.8 0 0 0 19.6 0z"/><path d="M12 6.8v5.5l4 2.3" fill="none" stroke="#ffad36" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="5" r="2.5" fill="#ffad36"/>',
       docs: '<path fill="#6756a4" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path fill="#ffad36" d="M14 2v4a1 1 0 0 0 1 1h4z"/><path d="m9 11-3 3 3 3m4-6 3 3-3 3" fill="none" stroke="#ffc665" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      logout: '<path d="M7.2 6.2a7.5 7.5 0 1 0 9.6 0" fill="none" stroke="#8871c8" stroke-width="2.5" stroke-linecap="round"/><path d="M12 3v8" stroke="#ffad36" stroke-width="2.5" stroke-linecap="round"/>',
     };
     document.querySelectorAll('[data-nav-icon]').forEach(element => {
       element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + navIcons[element.dataset.navIcon] + '</svg>';
