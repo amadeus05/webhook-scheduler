@@ -29,6 +29,11 @@ function paginationMarkup(id: 'projects' | 'jobs', label: string): string {
   </nav>`;
 }
 
+const GILROY_STYLES = `
+  @font-face { font-family: Gilroy; src: url('/admin/fonts/light') format('opentype'); font-style: normal; font-weight: 300; font-display: swap; }
+  @font-face { font-family: Gilroy; src: url('/admin/fonts/extra-bold') format('opentype'); font-style: normal; font-weight: 800; font-display: swap; }
+`;
+
 const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -36,6 +41,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>schedule-ms · Admin</title>
   <style>
+    ${GILROY_STYLES}
     :root {
       color-scheme: dark;
       --bg: #191a2b;
@@ -53,7 +59,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-family: Gilroy, 'Segoe UI Variable', 'Segoe UI', sans-serif;
       background: linear-gradient(142deg, #1a1b2d 42%, #22233a 100%);
       color: var(--text);
       line-height: 1.5;
@@ -73,7 +79,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .nav-link:hover, .nav-link[aria-current] { background: #302b49; color: var(--text); }
     .nav-link[aria-current]::before { content: ''; position: absolute; left: -8px; top: 20%; bottom: 20%; width: 3px; border-radius: 0 4px 4px 0; background: #ffad36; }
     .nav-logout { width: 100%; margin-top: auto; padding: 8px 2px; color: var(--muted); text-align: center; font-size: 11px; }
-    .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: clamp(20px, 3.6dvh, 34px) clamp(18px, 4vw, 60px) 20px; font-family: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', sans-serif; }
+    .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: clamp(20px, 3.6dvh, 34px) clamp(18px, 4vw, 60px) 20px; }
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -92,7 +98,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       align-items: center;
       gap: 12px;
     }
-    .topbar h1.overview-greeting { color: #dddde9; font-family: 'Avenir Next', 'Segoe UI Variable Display', 'Segoe UI Light', sans-serif; font-weight: 300; letter-spacing: -0.025em; gap: 18px; }
+    .topbar h1.overview-greeting { color: #dddde9; font-weight: 300; letter-spacing: -0.025em; gap: 18px; }
     .overview-avatar { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; object-fit: cover; object-position: center; }
     .topbar-controls { display: flex; align-items: center; gap: 12px; }
     .topbar-controls select, .pagination select {
@@ -116,7 +122,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     #new-project, #project-submit { color: #2b1927; }
     #new-project { height: 34px; padding-inline: 12px; }
     .topbar-controls svg { width: 17px; height: 17px; }
-    .overview-title { margin: 0 0 22px; color: #9293a8; font-family: 'Avenir Next', 'Segoe UI Variable Display', 'Segoe UI Light', sans-serif; font-size: 19px; font-weight: 350; letter-spacing: -0.02em; }
+    .overview-title { margin: 0 0 22px; color: #9293a8; font-size: 19px; font-weight: 350; letter-spacing: -0.02em; }
     .stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -179,7 +185,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-projects { gap: 12px 20px; }
     .analytics-project, .analytics-spark, .analytics-status > div { border-radius: 13px; padding: 14px; min-width: 0; }
     .analytics-status > div, .analytics-spark { background: linear-gradient(125deg, #282a44, #25263d); }
-    .analytics-project { min-height: 126px; padding: 14px 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: 1fr auto; align-items: start; column-gap: 8px; font-family: 'Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+    .analytics-project { min-height: 126px; padding: 14px 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: 1fr auto; align-items: start; column-gap: 8px; }
     .analytics-project--featured { background: #282d49; }
     .analytics-project h4 { margin: 0 0 5px; color: #fff; font-size: 15px; line-height: 1.3; font-weight: 500; }
     .analytics-project p { margin: 0; color: #9295ae; font-size: 11px; line-height: 1.45; max-width: 26ch; }
@@ -248,6 +254,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
     input {
       width: 100%;
+      font-family: inherit;
       height: 40px;
       padding: 0 12px;
       border-radius: 9px;
@@ -1059,6 +1066,7 @@ const DOCS_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>schedule-ms · API Docs</title>
   <style>
+    ${GILROY_STYLES}
     :root {
       color-scheme: dark;
       --bg: #191a2b;
@@ -1074,7 +1082,7 @@ const DOCS_HTML = `<!DOCTYPE html>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-family: Gilroy, 'Segoe UI Variable', 'Segoe UI', sans-serif;
       background:
         radial-gradient(circle at 10% 0%, rgba(0, 240, 255, 0.12) 0%, transparent 38%),
         radial-gradient(circle at 90% 10%, rgba(255, 42, 133, 0.11) 0%, transparent 40%),
@@ -1357,6 +1365,19 @@ export function registerAdminRoutes(
   app.get('/admin/avatar', { preHandler: requireAdmin }, async (_req, reply) => {
     const avatar = await readFile(new URL('../../src/api/assets/admin-avatar.jpg', import.meta.url));
     return reply.type('image/jpeg').header('Cache-Control', 'private, max-age=86400').send(avatar);
+  });
+
+  app.get<{ Params: { weight: string } }>('/admin/fonts/:weight', { preHandler: requireAdmin }, async (request, reply) => {
+    const filenames = { light: 'Gilroy-Light.otf', 'extra-bold': 'Gilroy-ExtraBold.otf' } as const;
+    const weight = request.params.weight;
+    if (weight !== 'light' && weight !== 'extra-bold') return reply.code(404).send();
+    try {
+      const font = await readFile(new URL('../../src/api/assets/' + filenames[weight], import.meta.url));
+      return reply.type('font/otf').header('Cache-Control', 'private, max-age=86400').send(font);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return reply.code(404).send();
+      throw error;
+    }
   });
 
   app.get('/admin/api/projects', { preHandler: requireAdmin }, async () => {

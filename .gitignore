@@ -13,3 +13,4 @@ coverage/
 *.db
 *.sqlite
 *.sqlite3
+src/api/assets/Gilroy-*.otf
