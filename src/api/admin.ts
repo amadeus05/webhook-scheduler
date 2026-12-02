@@ -91,20 +91,22 @@ const ADMIN_HTML = `<!DOCTYPE html>
       gap: 12px;
     }
     .topbar-controls { display: flex; align-items: center; gap: 12px; }
-    .topbar-controls select {
+    .topbar-controls select, .pagination select {
       appearance: none;
-      min-width: 145px;
-      height: 36px;
-      padding: 0 30px 0 12px;
       border: 0;
-      border-radius: 8px;
       background: #18192b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3.5 4.8 2.5-2.5 2.5 2.5m-5 2.4L6 9.7l2.5-2.5' fill='none' stroke='%23a9aac4' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 11px center / 12px 12px no-repeat;
       color: #bbbcd2;
       font: inherit;
-      font-size: 12px;
       cursor: pointer;
     }
-    .topbar-controls select:focus-visible { outline: 2px solid #a08bdc; outline-offset: 2px; }
+    .topbar-controls select {
+      min-width: 145px;
+      height: 36px;
+      padding: 0 30px 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .topbar-controls select:focus-visible, .pagination select:focus-visible { outline: 2px solid #a08bdc; outline-offset: 2px; }
     .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
     #refresh-data { color: #fff; }
     #new-project, #project-submit { color: #2b1927; }
@@ -408,7 +410,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .pagination-pages, .pagination-numbers, .pagination-size { display: flex; align-items: center; gap: 4px; }
     .pagination-size { justify-self: end; gap: 7px; }
     .pagination-size label { margin: 0; white-space: nowrap; }
-    .pagination select { height: 30px; padding: 0 5px; background: #1b1c30; color: var(--text); border: 1px solid var(--border); border-radius: 7px; font: inherit; }
+    .pagination select { height: 30px; padding: 0 29px 0 10px; border-radius: 7px; }
     .pagination button { min-width: 28px; height: 28px; padding: 0 5px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; }
     .pagination button:hover:not(:disabled), .pagination button[aria-current] { background: #393251; border-color: #635381; color: var(--text); }
     .pagination button:disabled { opacity: 0.4; cursor: default; }
