@@ -160,7 +160,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-project, .analytics-spark, .analytics-status > div { border-radius: 13px; padding: 14px; min-width: 0; }
     .analytics-status > div, .analytics-spark { background: linear-gradient(125deg, #282a44, #25263d); }
     .analytics-project { min-height: 126px; padding: 14px 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; align-items: start; column-gap: 8px; }
-    .analytics-project:nth-child(4) { background: linear-gradient(125deg, #292b45, #26273f); }
+    .analytics-project:nth-child(4) { background: #282d49; }
     .analytics-project h4 { margin: 0 0 3px; font-size: 15px; font-weight: 550; }
     .analytics-project p { margin: 0; color: var(--muted); font-size: 12px; max-width: 24ch; }
     .analytics-illustration { display: block; width: 66px; height: 62px; justify-self: end; }
