@@ -77,16 +77,16 @@ const ADMIN_HTML = `<!DOCTYPE html>
       margin-bottom: 24px;
     }
     .stat {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
+      background: linear-gradient(155deg, #282941, #24263b);
+      border-radius: 14px;
+      padding: 24px 18px;
+      min-height: 174px;
     }
     .stat-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; margin-bottom: 18px; color: #fff; background: #8145a6; }
     .stat:nth-child(2) .stat-icon { background: #514599; }
     .stat:nth-child(3) .stat-icon { background: #a85045; }
     .stat:nth-child(4) .stat-icon { background: #286a79; }
-    .stat-label { font-size: 13px; color: var(--muted); }
+    .stat-label { font-size: 13px; color: #d8d7e9; }
     .stat-val {
       font-size: 28px;
       font-weight: 800;
@@ -114,18 +114,24 @@ const ADMIN_HTML = `<!DOCTYPE html>
       font-weight: 700;
       letter-spacing: 0.01em;
     }
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1.4fr 1.2fr;
-      gap: 12px;
-      align-items: end;
-    }
-    .form-actions { display: flex; gap: 8px; grid-column: 1 / -1; }
+    .overview-grid { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: 26px; }
+    .overview-grid .stats { margin: 0; }
+    .overview-grid .card { margin: 0; }
+    .project-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: 28px; color: var(--text); border: 1px solid #454664; border-radius: 20px; background: linear-gradient(145deg, #292943, #222339); box-shadow: 0 28px 90px #10101ccb; }
+    .project-dialog::backdrop { background: #111221ba; backdrop-filter: blur(4px); }
+    .project-dialog h2 { margin: 0; font-size: 23px; font-weight: 650; }
+    .project-dialog .card-header { margin-bottom: 24px; }
+    .project-fields { display: grid; gap: 16px; }
+    .project-dialog .field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    #secret-result { margin-bottom: 18px; }
     .queue-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 12px 0; }
     .queue-row span:first-child { overflow-wrap: anywhere; }
     .queue-row meter { width: 100%; height: 12px; }
-    @media (max-width: 860px) {
-      .form-row { grid-template-columns: 1fr; }
+    @media (max-width: 1180px) {
+      .overview-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 700px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 580px) {
@@ -141,17 +147,17 @@ const ADMIN_HTML = `<!DOCTYPE html>
       width: 100%;
       height: 40px;
       padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(5, 8, 16, 0.9);
+      border-radius: 9px;
+      border: 1px solid #454664;
+      background: #1b1c30;
       color: var(--text);
       font-size: 13px;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
     input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+      border-color: #a08bdc;
+      box-shadow: 0 0 0 3px #a08bdc28;
     }
     button {
       height: 40px;
@@ -161,8 +167,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
       cursor: pointer;
       font-weight: 700;
       font-size: 13px;
-      background: #ffac79;
-      color: #251b29;
+      background: linear-gradient(135deg, #ffb239, #fa8a22);
+      color: #281724;
       transition: transform 0.1s, box-shadow 0.2s, filter 0.2s;
       white-space: nowrap;
     }
@@ -172,14 +178,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
     button:active { transform: translateY(1px); }
     button.sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 6px; }
     button.secondary {
-      background: var(--surface-2);
+      background: transparent;
       color: var(--text);
-      border: 1px solid rgba(0, 240, 255, 0.25);
+      border: 1px solid #72738e;
       box-shadow: none;
     }
     button.secondary:hover {
-      border-color: var(--cyan);
-      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+      border-color: #ae9bd9;
+      background: #37344f;
     }
     button.danger {
       background: rgba(255, 42, 133, 0.14);
@@ -301,6 +307,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <div id="load-error" class="error" role="alert"></div>
 
     <section id="overview" data-panel aria-labelledby="section-title">
+    <div class="overview-grid">
     <div class="stats">
       <div class="stat"><div class="stat-icon" data-icon="folder"></div><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
       <div class="stat"><div class="stat-icon" data-icon="bolt"></div><div class="stat-label">Активные проекты</div><div class="stat-val" id="stat-active">—</div></div>
@@ -311,37 +318,39 @@ const ADMIN_HTML = `<!DOCTYPE html>
       <div class="card-header"><h2>Задачи в ожидании по проектам</h2><a href="#jobs" class="muted">Все задачи</a></div>
       <div id="queue-overview"></div>
     </div>
+    </div>
     </section>
 
     <section id="projects" data-panel aria-labelledby="section-title" hidden>
-    <div class="card">
+    <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-form-title">
       <div class="card-header"><h2 id="project-form-title">Новый проект</h2></div>
       <form id="create-form">
-        <div class="form-row">
+        <div class="project-fields">
           <div>
-            <label>Название</label>
-            <input name="name" placeholder="steply" required />
+            <label for="project-name">Название проекта</label>
+            <input id="project-name" name="name" placeholder="steply" required autofocus />
           </div>
           <div>
-            <label>Callback URL (HTTPS)</label>
-            <input name="callbackUrl" placeholder="https://steply.example.com/webhooks" required />
+            <label for="project-url">Callback URL (HTTPS)</label>
+            <input id="project-url" name="callbackUrl" type="url" placeholder="https://steply.example.com/webhooks" required />
           </div>
           <div>
-            <label>Типы задач (через запятую)</label>
-            <input name="allowedTypes" placeholder="steply.timer, steply.reminder" required />
-          </div>
-          <div class="form-actions">
-            <button type="submit" id="project-submit">Создать</button>
-            <button type="button" id="cancel-edit" class="secondary" hidden>Отмена</button>
+            <label for="project-types">Разрешённые типы задач</label>
+            <input id="project-types" name="allowedTypes" aria-describedby="project-types-hint" placeholder="steply.timer, steply.reminder" required />
+            <span id="project-types-hint" class="field-hint">Перечисли типы через запятую.</span>
           </div>
         </div>
+        <div id="create-error" class="error" role="alert"></div>
+        <div class="form-actions">
+          <button type="button" id="cancel-edit" class="secondary">Отмена</button>
+          <button type="submit" id="project-submit">Создать проект</button>
+        </div>
       </form>
-      <div id="create-error" class="error"></div>
-      <div id="secret-result" class="secret-box" style="display:none;"></div>
-    </div>
+    </dialog>
 
     <div class="card">
-      <div class="card-header"><h2>Проекты</h2></div>
+      <div class="card-header"><h2>Список проектов</h2><button type="button" id="new-project">Новый проект</button></div>
+      <div id="secret-result" class="secret-box" style="display:none;"></div>
       <div id="project-error" class="error" role="alert"></div>
       <div class="table-wrap">
         <table>
@@ -396,6 +405,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
   <script>
     const projectForm = document.getElementById('create-form');
+    const projectDialog = document.getElementById('project-dialog');
     const projectSubmit = document.getElementById('project-submit');
     const cancelEdit = document.getElementById('cancel-edit');
     let editingId = null;
@@ -454,12 +464,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
       editingId = null;
       projectForm.reset();
       document.getElementById('project-form-title').textContent = 'Новый проект';
-      projectSubmit.textContent = 'Создать';
-      cancelEdit.hidden = true;
+      projectSubmit.textContent = 'Создать проект';
       document.getElementById('create-error').textContent = '';
     }
 
-    cancelEdit.addEventListener('click', resetProjectForm);
+    document.getElementById('new-project').addEventListener('click', () => {
+      resetProjectForm();
+      projectDialog.showModal();
+    });
+    cancelEdit.addEventListener('click', () => projectDialog.close());
+    projectDialog.addEventListener('cancel', event => {
+      if (projectSubmit.disabled) event.preventDefault();
+    });
 
     function copyText(text, btn) {
       navigator.clipboard.writeText(text).then(() => {
@@ -585,8 +601,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       projectForm.elements.namedItem('callbackUrl').value = project.callback_url;
       projectForm.elements.namedItem('allowedTypes').value = project.allowed_types.join(', ');
       projectSubmit.textContent = 'Сохранить';
-      cancelEdit.hidden = false;
-      projectForm.elements.namedItem('name').focus();
+      projectDialog.showModal();
     }
 
     async function deleteProject(id, button) {
@@ -633,6 +648,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
           }),
         });
         if (!id) showSecret('Проект ' + data.project.name + ' создан', data.apiKey, data.webhookSecret);
+        projectDialog.close();
         resetProjectForm();
         await loadAll();
       } catch (err) {
