@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: schedule-ms
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: WEBHOOK_SECRET_ENCRYPTION_KEY
+        sync: false
+      - key: INTERNAL_WAKE_KEY
+        sync: false

@@ -1,0 +1,850 @@
+import crypto from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { Pool } from 'pg';
+import type { AppConfig } from '../config.js';
+import { createProject, rotateProjectApiKey } from '../services/projects.js';
+import type { DeliveryWorker } from '../worker/delivery.js';
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+const ADMIN_HTML = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>schedule-ms · Admin</title>
+  <style>
+    :root {
+      --bg: #05050a;
+      --surface: rgba(13, 17, 30, 0.85);
+      --surface-2: rgba(22, 29, 49, 0.9);
+      --border: rgba(0, 240, 255, 0.18);
+      --text: #eef6ff;
+      --muted: #7e8da6;
+      --cyan: #00f0ff;
+      --pink: #ff2a85;
+      --violet: #a855f7;
+      --green: #00ff9d;
+      --amber: #ffb800;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(0, 240, 255, 0.12) 0%, transparent 38%),
+        radial-gradient(circle at 90% 10%, rgba(255, 42, 133, 0.11) 0%, transparent 40%),
+        var(--bg);
+      color: var(--text);
+      padding: 32px 24px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green), 0 0 24px var(--green);
+      display: inline-block;
+    }
+    .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.04);
+      backdrop-filter: blur(10px);
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-val {
+      font-size: 28px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--cyan);
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(12px);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1.2fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 860px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+    input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(5, 8, 16, 0.9);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+    button {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: 0;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      background: linear-gradient(135deg, var(--cyan), #3b82f6);
+      color: #030712;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+      transition: transform 0.1s, box-shadow 0.2s, filter 0.2s;
+      white-space: nowrap;
+    }
+    button:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+    }
+    button:active { transform: translateY(1px); }
+    button.sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 6px; }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      box-shadow: none;
+    }
+    button.secondary:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+    }
+    button.danger {
+      background: rgba(255, 42, 133, 0.14);
+      color: #ff7ab8;
+      border: 1px solid rgba(255, 42, 133, 0.45);
+      box-shadow: none;
+    }
+    button.danger:hover {
+      background: rgba(255, 42, 133, 0.25);
+      box-shadow: 0 0 14px rgba(255, 42, 133, 0.35);
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tbody tr:hover { background: rgba(0, 240, 255, 0.03); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.ok {
+      background: rgba(0, 255, 157, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(0, 255, 157, 0.35);
+      box-shadow: 0 0 10px rgba(0, 255, 157, 0.15);
+    }
+    .badge.off {
+      background: rgba(255, 42, 133, 0.12);
+      color: #ff6aa8;
+      border: 1px solid rgba(255, 42, 133, 0.35);
+    }
+    .badge.warn {
+      background: rgba(255, 184, 0, 0.12);
+      color: var(--amber);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+    }
+    .tag {
+      display: inline-block;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #d8b4fe;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      margin: 2px 4px 2px 0;
+    }
+    .secret-box {
+      background: rgba(0, 255, 157, 0.05);
+      border: 1px solid rgba(0, 255, 157, 0.45);
+      box-shadow: 0 0 20px rgba(0, 255, 157, 0.1);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+    .secret-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(5, 8, 16, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-top: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: nowrap; }
+    .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+    .muted { color: var(--muted); }
+    .error { color: #ff6aa8; font-size: 13px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1><span class="dot"></span> schedule-ms</h1>
+        <p class="subtitle">Панель управления проектами, ключами и очередью вебхуков</p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a href="/admin/docs" style="text-decoration:none;"><button type="button" class="secondary">Документация API</button></a>
+        <button class="secondary" onclick="loadAll()">Обновить данные</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Всего проектов</div><div class="stat-val" id="stat-projects">—</div></div>
+      <div class="stat"><div class="stat-label">Активных</div><div class="stat-val" id="stat-active">—</div></div>
+      <div class="stat"><div class="stat-label">В очереди (pending)</div><div class="stat-val" id="stat-pending">—</div></div>
+      <div class="stat"><div class="stat-label">Всего задач</div><div class="stat-val" id="stat-total">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>Новый проект</h2></div>
+      <form id="create-form">
+        <div class="form-row">
+          <div>
+            <label>Название</label>
+            <input name="name" placeholder="steply" required />
+          </div>
+          <div>
+            <label>Callback URL (HTTPS)</label>
+            <input name="callbackUrl" placeholder="https://steply.example.com/webhooks" required />
+          </div>
+          <div>
+            <label>Типы задач (через запятую)</label>
+            <input name="allowedTypes" placeholder="steply.timer, steply.reminder" required />
+          </div>
+          <button type="submit">Создать</button>
+        </div>
+      </form>
+      <div id="create-error" class="error"></div>
+      <div id="secret-result" class="secret-box" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>Проекты</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Проект</th>
+              <th>Callback URL</th>
+              <th>Разрешённые типы</th>
+              <th>Статус</th>
+              <th>Очередь</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="projects-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>Последние 50 задач</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Проект</th>
+              <th>Тип</th>
+              <th>Статус</th>
+              <th>Попытки</th>
+              <th>run_at (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Скопировано';
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      });
+    }
+
+    function showSecret(title, apiKey, webhookSecret) {
+      const box = document.getElementById('secret-result');
+      box.style.display = 'block';
+      box.innerHTML = '<strong>' + title + '</strong> <span class="muted">(сохраните сейчас — больше не покажется)</span>'
+        + '<div class="secret-line"><span>API Key: ' + apiKey + '</span><button class="sm secondary" onclick="copyText(\\'' + apiKey + '\\', this)">Копировать</button></div>'
+        + (webhookSecret ? '<div class="secret-line"><span>Webhook Secret: ' + webhookSecret + '</span><button class="sm secondary" onclick="copyText(\\'' + webhookSecret + '\\', this)">Копировать</button></div>' : '');
+    }
+
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    }
+
+    async function loadProjects() {
+      const data = await api('/admin/api/projects');
+      const projects = data.projects || [];
+      document.getElementById('stat-projects').textContent = projects.length;
+      document.getElementById('stat-active').textContent = projects.filter(p => p.enabled).length;
+      document.getElementById('stat-pending').textContent = projects.reduce((s, p) => s + p.pending_jobs, 0);
+      document.getElementById('stat-total').textContent = projects.reduce((s, p) => s + p.total_jobs, 0);
+
+      const tbody = document.getElementById('projects-body');
+      tbody.innerHTML = projects.map(p => \`
+        <tr>
+          <td>
+            <strong>\${p.name}</strong>
+            <div class="mono muted">\${p.id.slice(0, 8)}…</div>
+          </td>
+          <td class="mono">\${p.callback_url}</td>
+          <td>\${p.allowed_types.map(t => '<span class="tag">' + t + '</span>').join('')}</td>
+          <td><span class="badge \${p.enabled ? 'ok' : 'off'}">\${p.enabled ? 'active' : 'disabled'}</span></td>
+          <td class="mono">\${p.pending_jobs} / \${p.total_jobs}</td>
+          <td>
+            <div class="actions">
+              <button class="sm secondary" onclick="toggleProject('\${p.id}')">\${p.enabled ? 'Отключить' : 'Включить'}</button>
+              <button class="sm danger" onclick="rotateKey('\${p.id}', '\${p.name}')">Новый ключ</button>
+            </div>
+          </td>
+        </tr>
+      \`).join('') || '<tr><td colspan="6" class="muted">Проектов пока нет</td></tr>';
+    }
+
+    async function loadJobs() {
+      const data = await api('/admin/api/jobs');
+      const tbody = document.getElementById('jobs-body');
+      tbody.innerHTML = (data.jobs || []).map(j => {
+        const cls = j.status === 'delivered' ? 'ok' : (j.status === 'failed' || j.status === 'cancelled' ? 'off' : 'warn');
+        return \`
+          <tr>
+            <td class="mono muted">\${j.id.slice(0, 8)}…</td>
+            <td>\${j.project_name}</td>
+            <td><span class="tag">\${j.type}</span></td>
+            <td><span class="badge \${cls}">\${j.status}</span></td>
+            <td class="mono">\${j.attempt_count} / \${j.max_attempts}</td>
+            <td class="mono muted">\${new Date(j.run_at).toISOString().replace('T', ' ').slice(0, 19)}</td>
+          </tr>
+        \`;
+      }).join('') || '<tr><td colspan="6" class="muted">Задач пока нет</td></tr>';
+    }
+
+    async function loadAll() {
+      await Promise.all([loadProjects(), loadJobs()]);
+    }
+
+    async function toggleProject(id) {
+      await api('/admin/api/projects/' + id + '/toggle', { method: 'POST' });
+      await loadProjects();
+    }
+
+    async function rotateKey(id, name) {
+      if (!confirm('Перевыпустить API-ключ для проекта ' + name + '? Старый ключ перестанет работать.')) return;
+      const data = await api('/admin/api/projects/' + id + '/rotate-key', { method: 'POST' });
+      showSecret('Новый API-ключ для ' + name, data.apiKey, null);
+    }
+
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('create-error');
+      errEl.textContent = '';
+      const fd = new FormData(e.target);
+      const allowedTypes = String(fd.get('allowedTypes') || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+      try {
+        const data = await api('/admin/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: fd.get('name'),
+            callbackUrl: fd.get('callbackUrl'),
+            allowedTypes,
+          }),
+        });
+        showSecret('Проект ' + data.project.name + ' создан', data.apiKey, data.webhookSecret);
+        e.target.reset();
+        await loadProjects();
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>`;
+
+const DOCS_HTML = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>schedule-ms · API Docs</title>
+  <style>
+    :root {
+      --bg: #05050a;
+      --surface: rgba(13, 17, 30, 0.85);
+      --border: rgba(0, 240, 255, 0.18);
+      --text: #eef6ff;
+      --muted: #7e8da6;
+      --cyan: #00f0ff;
+      --pink: #ff2a85;
+      --violet: #a855f7;
+      --green: #00ff9d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(0, 240, 255, 0.12) 0%, transparent 38%),
+        radial-gradient(circle at 90% 10%, rgba(255, 42, 133, 0.11) 0%, transparent 40%),
+        var(--bg);
+      color: var(--text);
+      padding: 32px 24px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+    }
+    .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+    .btn {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(22, 29, 49, 0.9);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.2); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+    }
+    h2 { margin: 0 0 12px; font-size: 17px; color: var(--cyan); }
+    h3 { margin: 16px 0 8px; font-size: 14px; color: #d8b4fe; }
+    pre {
+      background: rgba(5, 8, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    code { font-family: ui-monospace, monospace; font-size: 12px; color: var(--green); }
+    ul { margin: 8px 0; padding-left: 20px; color: #cbd5e1; font-size: 14px; }
+    li { margin-bottom: 4px; }
+    .method {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>schedule-ms · API Docs</h1>
+        <p class="subtitle">Руководство по интеграции, методам API и проверке подписи вебхуков</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn" id="copy-doc-btn" style="cursor:pointer; border-color:rgba(0,255,157,0.45); color:#00ff9d;">Скопировать доку (Markdown)</button>
+        <a href="/admin" class="btn">← Назад в админку</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Авторизация</h2>
+      <p>Все запросы к <code>/jobs</code> требуют API-ключ проекта в заголовке:</p>
+      <pre>Authorization: Bearer &lt;api_key&gt;</pre>
+      <ul>
+        <li>Отсутствующий, неверный или отключённый ключ → <code>401 Unauthorized</code></li>
+        <li>Запрос чужой задачи по ID → <code>404 Not Found</code></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>2. Методы API</h2>
+
+      <h3><span class="method">POST</span> /jobs — Поставить задачу</h3>
+      <pre>{
+  "type": "steply.timer",
+  "run_at": "2026-12-01T10:00:00Z",
+  "payload": { "timer_id": "t_123" },
+  "idempotency_key": "steply.timer:t_123"
+}</pre>
+      <ul>
+        <li><code>type</code> — должен входить в <code>allowed_types</code> проекта.</li>
+        <li><code>run_at</code> — RFC 3339 с часовым поясом (<code>Z</code> или <code>±HH:MM</code>).</li>
+        <li><code>payload</code> — JSON-объект до 16 КиБ.</li>
+        <li><code>201</code> — создано, <code>200</code> — повтор с теми же данными, <code>409</code> — конфликт данных, <code>429</code> — лимит.</li>
+      </ul>
+
+      <h3><span class="method">GET</span> /jobs/:id — Статус задачи</h3>
+      <p>Возвращает статус (<code>pending</code>, <code>running</code>, <code>delivered</code>, <code>failed</code>, <code>cancelled</code>), сроки и число попыток.</p>
+
+      <h3><span class="method">DELETE</span> /jobs/:id — Отменить задачу</h3>
+      <ul>
+        <li><code>pending</code> или уже <code>cancelled</code> → <code>204 No Content</code></li>
+        <li><code>running</code>, <code>delivered</code> или <code>failed</code> → <code>409 Conflict</code></li>
+      </ul>
+
+      <h3>Служебные</h3>
+      <ul>
+        <li><code>GET /health</code> → <code>200 {"status":"ok"}</code></li>
+        <li><code>GET /uptime</code> → <code>200 {"startedAt":"...","uptimeSeconds":123}</code></li>
+        <li><code>POST /internal/wake</code> (заголовок <code>Authorization: Bearer &lt;INTERNAL_WAKE_KEY&gt;</code>) → будит воркер.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Приём вебхука и проверка подписи</h2>
+      <p>Сервис отправляет <code>POST</code> на <code>callback_url</code> проекта с заголовками <code>X-Webhook-Timestamp</code> и <code>X-Webhook-Signature: v1=&lt;hex&gt;</code>:</p>
+      <pre>{
+  "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "type": "steply.timer",
+  "run_at": "2026-12-01T10:00:00.000Z",
+  "payload": { "timer_id": "t_123" }
+}</pre>
+      <ul>
+        <li>Проверьте, что <code>|now - X-Webhook-Timestamp| &lt;= 300</code> секунд.</li>
+        <li>Вычислите <code>HMAC-SHA256(webhook_secret, "&lt;timestamp&gt;.&lt;raw_body&gt;")</code> и сравните с <code>v1=&lt;hex&gt;</code> через <code>crypto.timingSafeEqual</code>.</li>
+        <li>Дедуплицируйте по <code>job_id</code> (доставка <em>at-least-once</em>).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>4. Повторы при ошибках</h2>
+      <ul>
+        <li>Всего 5 попыток, таймаут запроса 10 секунд, редиректы отключены.</li>
+        <li><code>2xx</code> → <code>delivered</code>.</li>
+        <li>Сетевая ошибка, таймаут, <code>408</code>, <code>429</code>, <code>5xx</code> → повторы через <strong>5с → 30с → 2м → 10м</strong>, затем <code>failed</code>.</li>
+        <li>Остальные HTTP-коды (<code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>3xx</code>) → сразу <code>failed</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <script>
+    const DOC_MD = \`# schedule-ms API Guide
+
+## Auth
+Header: Authorization: Bearer <api_key>
+- Missing/invalid/disabled key -> 401
+- Foreign job ID -> 404
+
+## Endpoints
+
+### POST /jobs
+Body:
+{
+  "type": "steply.timer",
+  "run_at": "2026-12-01T10:00:00Z",
+  "payload": { "timer_id": "t_123" },
+  "idempotency_key": "steply.timer:t_123"
+}
+- type: must be in project allowed_types
+- run_at: RFC 3339 with timezone (Z or +-HH:MM)
+- payload: JSON object up to 16 KiB
+- 201 created, 200 idempotent replay, 409 conflict, 429 rate/pending limit
+
+### GET /jobs/:id
+Returns job status (pending, running, delivered, failed, cancelled), timestamps, attempt_count.
+
+### DELETE /jobs/:id
+- pending or cancelled -> 204
+- running, delivered, failed -> 409
+
+### Service
+- GET /health -> 200 {"status":"ok"}
+- GET /uptime -> 200 {"startedAt":"...","uptimeSeconds":123}
+- POST /internal/wake (Authorization: Bearer <INTERNAL_WAKE_KEY>)
+
+## Webhook Delivery & Verification
+POST to project callback_url
+Headers:
+- X-Webhook-Timestamp: <unix_seconds>
+- X-Webhook-Signature: v1=<hex>
+Body:
+{
+  "job_id": "<uuid>",
+  "type": "steply.timer",
+  "run_at": "2026-12-01T10:00:00.000Z",
+  "payload": { ... }
+}
+Verify:
+1. |now - X-Webhook-Timestamp| <= 300s
+2. HMAC-SHA256(webhook_secret, "<timestamp>.<raw_body>") == v1=<hex> (timingSafeEqual)
+3. Deduplicate by job_id (at-least-once delivery)
+
+## Retries
+5 attempts max, 10s timeout, no redirects.
+2xx -> delivered.
+Network/timeout/408/429/5xx -> retry after 5s, 30s, 2m, 10m -> failed.
+Other HTTP codes -> failed.\`;
+
+    document.getElementById('copy-doc-btn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      navigator.clipboard.writeText(DOC_MD).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Скопировано ✓';
+        setTimeout(() => { btn.textContent = prev; }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>`;
+
+export function registerAdminRoutes(
+  app: FastifyInstance,
+  pool: Pool,
+  config: AppConfig,
+  worker: Pick<DeliveryWorker, 'notifyNewJob'>
+): void {
+  async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    if (!config.adminPassword) {
+      await reply.code(503).send({ error: 'Admin panel is disabled (ADMIN_PASSWORD not set)' });
+      return;
+    }
+
+    const auth = request.headers.authorization;
+    if (!auth || !auth.startsWith('Basic ')) {
+      await reply
+        .code(401)
+        .header('WWW-Authenticate', 'Basic realm="schedule-ms Admin"')
+        .send({ error: 'Unauthorized' });
+      return;
+    }
+
+    const decoded = Buffer.from(auth.slice('Basic '.length).trim(), 'base64').toString('utf8');
+    const sepIdx = decoded.indexOf(':');
+    if (sepIdx === -1) {
+      await reply
+        .code(401)
+        .header('WWW-Authenticate', 'Basic realm="schedule-ms Admin"')
+        .send({ error: 'Unauthorized' });
+      return;
+    }
+
+    const user = decoded.slice(0, sepIdx);
+    const pass = decoded.slice(sepIdx + 1);
+    if (!timingSafeEqualStr(user, config.adminUser) || !timingSafeEqualStr(pass, config.adminPassword)) {
+      await reply
+        .code(401)
+        .header('WWW-Authenticate', 'Basic realm="schedule-ms Admin"')
+        .send({ error: 'Unauthorized' });
+      return;
+    }
+  }
+
+  app.get('/admin', { preHandler: requireAdmin }, async (_req, reply) => {
+    return reply.type('text/html; charset=utf-8').send(ADMIN_HTML);
+  });
+
+  app.get('/admin/docs', { preHandler: requireAdmin }, async (_req, reply) => {
+    return reply.type('text/html; charset=utf-8').send(DOCS_HTML);
+  });
+
+  app.get('/admin/api/projects', { preHandler: requireAdmin }, async () => {
+    const res = await pool.query(
+      `SELECT p.id, p.name, p.callback_url, p.allowed_types, p.enabled, p.created_at,
+              COUNT(j.id) FILTER (WHERE j.status = 'pending')::int AS pending_jobs,
+              COUNT(j.id)::int AS total_jobs
+       FROM projects p
+       LEFT JOIN jobs j ON j.project_id = p.id
+       GROUP BY p.id
+       ORDER BY p.created_at DESC`
+    );
+    return { projects: res.rows };
+  });
+
+  app.post('/admin/api/projects', { preHandler: requireAdmin }, async (request, reply) => {
+    const body = request.body as {
+      name?: string;
+      callbackUrl?: string;
+      allowedTypes?: string[];
+    };
+    if (!body?.name || !body?.callbackUrl || !Array.isArray(body.allowedTypes)) {
+      return reply.code(400).send({ error: 'name, callbackUrl, and allowedTypes are required' });
+    }
+    try {
+      const result = await createProject(pool, {
+        name: body.name,
+        callbackUrl: body.callbackUrl,
+        allowedTypes: body.allowedTypes,
+        encryptionKey: config.encryptionKey,
+        allowPrivateCallbacks: config.allowPrivateCallbacks,
+      });
+      return reply.code(201).send({
+        project: {
+          id: result.project.id,
+          name: result.project.name,
+          callback_url: result.project.callback_url,
+          allowed_types: result.project.allowed_types,
+          enabled: result.project.enabled,
+        },
+        apiKey: result.apiKey,
+        webhookSecret: result.webhookSecret,
+      });
+    } catch (err) {
+      return reply.code(400).send({
+        error: err instanceof Error ? err.message : 'Failed to create project',
+      });
+    }
+  });
+
+  app.post('/admin/api/projects/:id/toggle', { preHandler: requireAdmin }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const res = await pool.query<{ id: string; enabled: boolean }>(
+      'UPDATE projects SET enabled = NOT enabled WHERE id = $1 RETURNING id, enabled',
+      [id]
+    );
+    const project = res.rows[0];
+    if (!project) {
+      return reply.code(404).send({ error: 'Project not found' });
+    }
+    if (project.enabled) await worker.notifyNewJob(new Date());
+    return project;
+  });
+
+  app.post('/admin/api/projects/:id/rotate-key', { preHandler: requireAdmin }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    try {
+      const { apiKey } = await rotateProjectApiKey(pool, { id });
+      return { apiKey };
+    } catch {
+      return reply.code(404).send({ error: 'Project not found' });
+    }
+  });
+
+  app.get('/admin/api/jobs', { preHandler: requireAdmin }, async () => {
+    const res = await pool.query(
+      `SELECT j.id, p.name AS project_name, j.type, j.status,
+              j.attempt_count, j.max_attempts, j.run_at
+       FROM jobs j
+       JOIN projects p ON p.id = j.project_id
+       ORDER BY j.created_at DESC
+       LIMIT 50`
+    );
+    return { jobs: res.rows };
+  });
+}

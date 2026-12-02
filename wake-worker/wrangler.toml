@@ -1,0 +1,14 @@
+name = "schedule-ms-wake"
+main = "index.mjs"
+compatibility_date = "2026-11-26"
+
+[[durable_objects.bindings]]
+name = "WAKE_ALARM"
+class_name = "WakeAlarm"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["WakeAlarm"]
+
+[triggers]
+crons = ["*/30 * * * *"]
