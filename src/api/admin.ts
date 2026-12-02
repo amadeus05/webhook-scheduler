@@ -184,7 +184,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-project-bottom { grid-column: 1 / -1; margin-top: 7px; min-height: 29px; flex-wrap: wrap; }
     .analytics-project-bottom .muted { color: #9295ae; font-size: 12px; }
     .analytics-project-bottom strong { color: #fff; font-weight: 600; font-size: 16px; }
-    .analytics-project-bottom a { display: inline-grid; place-items: center; min-width: 88px; min-height: 29px; padding: 3px 10px; border: 1px solid #9a99b0; border-radius: 9px; color: #dad9e7; text-decoration: none; font-size: 11px; font-weight: 500; }
+    .analytics-project-bottom a { display: inline-grid; place-items: center; min-width: 88px; min-height: 29px; padding: 3px 10px; border: 1px solid #9a99b0; border-radius: 9px; color: #9295ae; text-decoration: none; font-size: 11px; font-weight: 500; }
     .analytics-project-bottom a:hover { background: #38314f; }
     .analytics-project--featured .analytics-project-bottom a { background: #fe971a; color: #fff8ec; border-color: transparent; }
     .analytics-project--featured .analytics-project-bottom a:hover { background: #eb8510; }
