@@ -159,19 +159,19 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-projects { gap: 12px 20px; }
     .analytics-project, .analytics-spark, .analytics-status > div { border-radius: 13px; padding: 14px; min-width: 0; }
     .analytics-status > div, .analytics-spark { background: linear-gradient(125deg, #282a44, #25263d); }
-    .analytics-project { min-height: 126px; padding: 14px 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; align-items: start; column-gap: 8px; }
-    .analytics-project:nth-child(4) { background: #282d49; }
-    .analytics-project h4 { margin: 0 0 3px; font-size: 15px; font-weight: 550; }
-    .analytics-project p { margin: 0; color: var(--muted); font-size: 12px; max-width: 24ch; }
+    .analytics-project { min-height: 126px; padding: 14px 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: 1fr auto; align-items: start; column-gap: 8px; font-family: 'Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+    .analytics-project--featured { background: #282d49; }
+    .analytics-project h4 { margin: 0 0 5px; color: #fff; font-size: 15px; line-height: 1.3; font-weight: 500; }
+    .analytics-project p { margin: 0; color: #9295ae; font-size: 11px; line-height: 1.45; max-width: 26ch; }
     .analytics-illustration { display: block; width: 66px; height: 62px; justify-self: end; }
     .analytics-project-bottom, .analytics-status > div, .spark-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .analytics-project-bottom { grid-column: 1 / -1; margin-top: 7px; min-height: 29px; }
-    .analytics-project-bottom strong { font-weight: 550; font-size: 16px; }
-    .analytics-project-bottom { flex-wrap: wrap; }
-    .analytics-project-bottom a { border: 1px solid #68607e; border-radius: 8px; padding: 4px 8px; color: var(--text); text-decoration: none; font-size: 12px; }
+    .analytics-project-bottom { grid-column: 1 / -1; margin-top: 7px; min-height: 29px; flex-wrap: wrap; }
+    .analytics-project-bottom .muted { color: #9295ae; font-size: 12px; }
+    .analytics-project-bottom strong { color: #fff; font-weight: 600; font-size: 16px; }
+    .analytics-project-bottom a { display: inline-grid; place-items: center; min-width: 88px; min-height: 29px; padding: 3px 10px; border: 1px solid #9a99b0; border-radius: 9px; color: #dad9e7; text-decoration: none; font-size: 11px; font-weight: 500; }
     .analytics-project-bottom a:hover { background: #38314f; }
-    .analytics-project:nth-child(4) .analytics-project-bottom a { background: #ffaa30; color: #2b2335; border-color: transparent; }
-    .analytics-project:nth-child(4) .analytics-project-bottom a:hover { background: #ffbb52; }
+    .analytics-project--featured .analytics-project-bottom a { background: #fe971a; color: #fff8ec; border-color: transparent; }
+    .analytics-project--featured .analytics-project-bottom a:hover { background: #eb8510; }
     .analytics-status-icon { width: 24px; height: 20px; display: grid; place-items: center; flex: none; color: #a39ebd; }
     .analytics-status-icon svg { width: 17px; height: 17px; }
     .analytics-status > div { justify-content: flex-start; font-size: 12px; }
@@ -619,7 +619,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         ['create', 'Новый проект', 'Подключение получателя вебхуков', null, '', '#projects', 'Создать'],
       ];
       document.getElementById('analytics-projects').innerHTML = cards.map(([icon, title, description, total, unit, href, label]) => \`
-        <article class="analytics-project">
+        <article class="analytics-project\${icon === 'create' ? ' analytics-project--featured' : ''}">
           <div><h4>\${title}</h4><p>\${description}</p></div>
           <svg class="analytics-illustration" viewBox="0 0 64 60" aria-hidden="true">
             <ellipse cx="32" cy="50" rx="23" ry="6" fill="none" stroke="#4e4677"/>
