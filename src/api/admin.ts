@@ -61,7 +61,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .shell { display: grid; grid-template-columns: 88px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { position: sticky; top: 0; height: 100vh; background: #1b1c2e; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 8px; }
     .brand, .nav-icon { display: grid; place-items: center; }
-    .brand { width: 44px; height: 44px; margin-bottom: 30px; }
+    .brand { width: 44px; height: 44px; flex: 0 0 44px; margin-bottom: clamp(44px, 8dvh, 76px); }
+    @media (max-height: 520px) { .brand { margin-bottom: 18px; } }
     .nav-link { width: 100%; padding: 8px 2px; border-radius: 10px; color: var(--muted); text-align: center; text-decoration: none; font-size: 11px; }
     .nav-icon { height: 25px; margin-bottom: 3px; }
     .nav-icon svg, .brand svg, .stat-icon svg { width: 20px; height: 20px; }
@@ -640,7 +641,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     });
 
     const navIcons = {
-      brand: '<path fill="#6555a8" d="M10.4 3.9a1.9 1.9 0 0 1 3.2 0l9 14.5a1.8 1.8 0 0 1-1.5 2.8H2.9a1.8 1.8 0 0 1-1.5-2.8z"/><path fill="#514388" d="M2.9 21.2h18.2a1.8 1.8 0 0 0 1.5-2.8l-1.2-2L3 16l-1.6 2.4a1.8 1.8 0 0 0 1.5 2.8z"/><circle cx="12" cy="14.5" r="3.3" fill="#ffac37"/>',
+      brand: '<path fill="#554387" d="M8 2.5h8A5.5 5.5 0 0 1 21.5 8v8a5.5 5.5 0 0 1-5.5 5.5H8A5.5 5.5 0 0 1 2.5 16V8A5.5 5.5 0 0 1 8 2.5z"/><path d="M9 7h5a3 3 0 0 1 3 3v3m-2 4h-5a3 3 0 0 1-3-3v-3" fill="none" stroke="#a28bdc" stroke-width="1.6" stroke-linecap="round"/><circle cx="7" cy="9" r="1.7" fill="#ffb23c"/><circle cx="17" cy="15" r="1.7" fill="#ffb23c"/><circle cx="12" cy="12" r="4.1" fill="#ffad36"/><path d="M12 9.8V12l1.5 1" fill="none" stroke="#48366b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>',
       overview: '<path fill="#6756a4" d="M2 14a10 10 0 1 1 20 0v3a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path fill="#493c7c" d="M2 16h20v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path fill="#ffad36" d="m10 13 6-4-3 6a2 2 0 1 1-3-2z"/>',
       projects: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="3" fill="#7160b5"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="3" fill="#ffad36"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="3" fill="#59488f"/><rect x="13" y="13" width="8.5" height="8.5" rx="3" fill="#7160b5"/>',
       jobs: '<circle cx="12" cy="12" r="9.8" fill="#6756a4"/><path fill="#514388" d="M21.8 12a9.8 9.8 0 0 1-19.6 0 9.8 9.8 0 0 0 19.6 0z"/><path d="M12 6.8v5.5l4 2.3" fill="none" stroke="#ffad36" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="5" r="2.5" fill="#ffad36"/>',
