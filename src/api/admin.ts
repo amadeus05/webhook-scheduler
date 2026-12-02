@@ -139,16 +139,20 @@ const ADMIN_HTML = `<!DOCTYPE html>
       font-weight: 550;
       letter-spacing: 0.01em;
     }
-    .overview-grid { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: 26px; }
+    .container:has([data-panel="overview"]:not([hidden])) { padding-block: clamp(20px, 4.5dvh, 44px) clamp(12px, 2dvh, 24px); }
+    [data-panel="overview"] { --overview-columns: minmax(0, 1.25fr) minmax(0, 1fr); --overview-column-gap: clamp(20px, 2.2vw, 32px); }
+    .overview-grid { display: grid; grid-template-columns: var(--overview-columns); align-items: start; gap: var(--overview-column-gap); }
     .overview-grid .stats { margin: 0; }
     .overview-grid .card { margin: 0; }
     .analytics-chart { min-width: 0; }
     .analytics-chart > .card-header { margin-bottom: 10px; }
     .analytics-chart h3 { margin: 0; font-size: 15px; font-weight: 600; }
     .analytics-chart select { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; color: var(--text); background: #1b1c30; font: inherit; font-size: 12px; }
-    .trend-plot { display: block; width: 100%; height: 145px; }
+    #analytics-created { height: 145px; }
+    #analytics-delivered, #analytics-failed { height: 55px; margin-top: 8px; }
+    .trend-plot { display: block; width: 100%; height: 100%; }
     .trend-plot text { fill: var(--muted); font-size: 10px; }
-    .analytics-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; margin-top: 42px; }
+    .analytics-bottom { display: grid; grid-template-columns: var(--overview-columns); gap: var(--overview-column-gap); margin-top: clamp(20px, 4dvh, 40px); }
     .analytics-bottom h3 { margin: 0 0 14px; font-size: 15px; font-weight: 550; }
     .analytics-projects, .analytics-status, .analytics-sparks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .analytics-projects { gap: 12px 20px; }
@@ -171,8 +175,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .analytics-status-icon svg { width: 17px; height: 17px; }
     .analytics-status > div { justify-content: flex-start; font-size: 12px; }
     .analytics-status > div strong { margin-left: auto; font-weight: 550; }
-    .analytics-sparks { margin-top: 22px; }
-    .analytics-spark .trend-plot { height: 55px; margin-top: 8px; }
+    .analytics-delivery { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; }
+    .analytics-sparks { margin-top: 16px; }
+    .analytics-spark { display: flex; flex-direction: column; justify-content: space-between; }
     .spark-heading { font-size: 12px; }
     .spark-heading strong { font-size: 15px; font-weight: 550; }
     .chart-empty { fill: #b1aec8; font-size: 11px; }
@@ -185,11 +190,20 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     #secret-result { margin-bottom: 18px; }
     @media (max-width: 1180px) {
-      .overview-grid { grid-template-columns: minmax(0, 1fr); }
+      .overview-grid, .analytics-bottom { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 700px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .analytics-bottom { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (min-width: 1181px) and (max-height: 760px) {
+      .container:has([data-panel="overview"]:not([hidden])) .topbar { margin-bottom: 23px; }
+      .overview-title { margin-bottom: 16px; }
+      .overview-grid .stat { min-height: 158px; padding-block: 17px; }
+      .overview-grid .stat-icon { margin-bottom: 17px; }
+      #analytics-created { height: 124px; }
+      .analytics-project { min-height: 116px; padding-block: 10px; }
+      .analytics-status > div, .analytics-spark { padding-block: 10px; }
+      .analytics-sparks { margin-top: 12px; }
     }
     @media (max-width: 420px) {
       .analytics-projects { grid-template-columns: 1fr; }
@@ -438,7 +452,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         <h3>Управление вебхуками</h3>
         <div id="analytics-projects" class="analytics-projects"></div>
       </div>
-      <div>
+      <div class="analytics-delivery">
         <h3>Состояние задач</h3>
         <div id="analytics-status" class="analytics-status"></div>
         <div class="analytics-sparks">
@@ -545,6 +559,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     let jobsLastPage = 1;
     let jobsRequest = 0;
     let analyticsRequest = 0;
+    let lastAnalyticsDays = [];
     const analyticsDays = document.getElementById('analytics-days');
     const fixtureJobs = new URLSearchParams(location.search).get('fixtures') === 'jobs'
       ? Array.from({ length: 100 }, (_, index) => {
@@ -718,8 +733,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
     });
 
     function renderTrend(id, days, key, label, color, showAxes = false) {
-      const width = showAxes ? 420 : 180;
-      const height = showAxes ? 140 : 54;
+      const chart = document.getElementById(id);
+      const width = Math.max(chart.clientWidth, showAxes ? 240 : 100);
+      const height = chart.clientHeight || (showAxes ? 145 : 55);
       const left = showAxes ? 30 : 3;
       const right = width - 6;
       const top = 9;
@@ -743,10 +759,21 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const gradientId = id + '-gradient';
       const total = values.reduce((sum, value) => sum + value, 0);
       const empty = total === 0 ? '<text class="chart-empty" x="' + (left + right) / 2 + '" y="' + (top + bottom) / 2 + '" text-anchor="middle">' + (showAxes ? 'За этот период новых задач нет' : 'Нет событий') + '</text>' : '';
-      document.getElementById(id).innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Всего: ' + total + '">' +
+      chart.innerHTML = '<svg class="trend-plot" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + label + '. Всего: ' + total + '">' +
         '<defs><linearGradient id="' + gradientId + '" gradientUnits="userSpaceOnUse" x1="' + left + '" y1="0" x2="' + right + '" y2="0"><stop stop-color="' + color[0] + '"/><stop offset="1" stop-color="' + color[1] + '"/></linearGradient></defs>' + axes + empty +
         '<path d="' + path + '" fill="none" stroke="url(#' + gradientId + ')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
+
+    function renderAnalyticsTrends() {
+      if (!lastAnalyticsDays.length) return;
+      renderTrend('analytics-created', lastAnalyticsDays, 'created', 'Новые задачи по дням, UTC', ['#61c8df', '#8c6ae2'], true);
+      renderTrend('analytics-delivered', lastAnalyticsDays, 'delivered', 'Доставленные задачи по дням', ['#6155a8', '#a887f0']);
+      renderTrend('analytics-failed', lastAnalyticsDays, 'failed', 'Неудачные задачи по дням', ['#fa6e8b', '#ffa087']);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.querySelector('[data-panel="overview"]').hidden) renderAnalyticsTrends();
+    });
 
     async function loadAnalytics() {
       const request = ++analyticsRequest;
@@ -759,9 +786,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
           ['pending', 'В ожидании', 'clock'], ['running', 'В работе', 'activity'],
           ['delivered', 'Доставлено', 'check'], ['failed', 'Ошибки', 'alert'],
         ].map(([key, label, icon]) => '<div><span class="analytics-status-icon">' + actionIcon(icon) + '</span><span>' + label + '</span><strong>' + (statuses[key] ?? 0) + '</strong></div>').join('');
-        renderTrend('analytics-created', days, 'created', 'Новые задачи по дням, UTC', ['#61c8df', '#8c6ae2'], true);
-        renderTrend('analytics-delivered', days, 'delivered', 'Доставленные задачи по дням', ['#6155a8', '#a887f0']);
-        renderTrend('analytics-failed', days, 'failed', 'Неудачные задачи по дням', ['#fa6e8b', '#ffa087']);
+        lastAnalyticsDays = days;
+        renderAnalyticsTrends();
         for (const key of ['delivered', 'failed']) {
           document.getElementById('analytics-' + key + '-total').textContent = days.reduce((sum, day) => sum + day[key], 0);
         }
