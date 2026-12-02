@@ -400,7 +400,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .container:has(.table-panel:not([hidden])) .topbar { flex: none; margin-bottom: 16px; }
     .toast { position: fixed; top: 18px; right: 18px; z-index: 10; max-width: min(340px, calc(100vw - 36px)); padding: 12px 16px; border-radius: 12px; background: #302a43; color: #ffd3e0; box-shadow: 0 8px 28px #100e20a0; font-size: 14px; overflow-wrap: anywhere; }
     .toast.success { background: #283748; color: #b6f3d8; }
-    .toast:not([hidden]) { animation: toast-in 160ms ease-out; }
+    .toast.warning { background: #3c3440; color: #ffe09d; }
+    .toast.info { background: #29344d; color: #c6ddff; }
+    .toast:not([hidden]) { display: flex; align-items: center; gap: 10px; animation: toast-in 160ms ease-out; }
+    .toast svg { width: 19px; height: 19px; flex: 0 0 auto; }
     @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
     @media (prefers-reduced-motion: reduce) { .toast:not([hidden]) { animation: none; } }
     .table-panel:not([hidden]), .table-card { display: flex; flex-direction: column; min-height: 0; }
@@ -736,7 +739,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     async function copyText(text) {
       try {
         await navigator.clipboard.writeText(text);
-        showToast('Copied to clipboard.');
+        showToast('Copied to clipboard.', 'info');
       } catch {
         showToast('Could not copy to clipboard.', 'error');
       }
@@ -752,6 +755,13 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     let toastTimer;
     let activeToast;
+    const toastIcons = {
+      success: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5 5.5-5.5"/>',
+      error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+      warning: '<path d="M10.5 4.7a1.7 1.7 0 0 1 3 0l7 12A1.7 1.7 0 0 1 19 19H5a1.7 1.7 0 0 1-1.5-2.3zM12 9v4m0 3h.01"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+    };
+
     function showToast(message, tone = 'success') {
       const toast = document.getElementById(projectDialog.open ? 'project-dialog-toast' : 'admin-toast');
       if (activeToast === toast && !toast.hidden && toast.textContent === message && toast.dataset.tone === tone) return;
@@ -759,10 +769,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
       if (activeToast && activeToast !== toast) activeToast.hidden = true;
       activeToast = toast;
       toast.dataset.tone = tone;
-      toast.classList.toggle('success', tone === 'success');
-      toast.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+      toast.className = 'toast ' + tone;
+      toast.setAttribute('role', tone === 'error' || tone === 'warning' ? 'alert' : 'status');
       toast.hidden = false;
-      toast.textContent = message;
+      toast.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + toastIcons[tone] + '</svg><span></span>';
+      toast.lastElementChild.textContent = message;
       toastTimer = setTimeout(() => {
         toast.hidden = true;
         toast.textContent = '';
@@ -770,13 +781,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
 
     function showError(error, networkMessage = 'Could not load data. Try refreshing.') {
-      showToast(error instanceof TypeError ? networkMessage : error.message, 'error');
+      const tone = error.status === 409 || error.status === 429 ? 'warning' : 'error';
+      showToast(error instanceof TypeError ? networkMessage : error.message, tone);
     }
 
     async function api(url, opts) {
       const res = await fetch(url, opts);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      if (!res.ok) throw Object.assign(new Error(data.error || ('HTTP ' + res.status)), { status: res.status });
       return data;
     }
 
