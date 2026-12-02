@@ -46,12 +46,15 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .shell { display: grid; grid-template-columns: 88px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { position: sticky; top: 0; height: 100vh; background: #1b1c2e; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 8px; }
     .brand, .nav-icon { display: grid; place-items: center; }
-    .brand { width: 44px; height: 44px; border-radius: 14px; background: #59478b; color: #ffd29c; margin-bottom: 30px; }
+    .brand { width: 44px; height: 44px; margin-bottom: 30px; }
     .nav-link { width: 100%; padding: 8px 2px; border-radius: 10px; color: var(--muted); text-align: center; text-decoration: none; font-size: 11px; }
     .nav-icon { height: 25px; margin-bottom: 3px; }
     .nav-icon svg, .brand svg, .stat-icon svg { width: 20px; height: 20px; }
+    .nav-icon svg { width: 23px; height: 23px; }
+    .brand svg { width: 40px; height: 40px; }
+    .nav-link { position: relative; }
     .nav-link:hover, .nav-link[aria-current] { background: #302b49; color: var(--text); }
-    .nav-link[aria-current] .nav-icon { color: #ffad76; }
+    .nav-link[aria-current]::before { content: ''; position: absolute; left: -8px; top: 20%; bottom: 20%; width: 3px; border-radius: 0 4px 4px 0; background: #ffad36; }
     .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: 44px clamp(18px, 4vw, 60px); }
     .topbar {
       display: flex;
@@ -138,6 +141,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar { height: auto; z-index: 1; flex-direction: row; gap: 4px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--border); }
       .brand { display: none; }
+      .nav-link[aria-current]::before { left: 33%; right: 33%; top: auto; bottom: 0; width: auto; height: 2px; border-radius: 4px 4px 0 0; }
       .container { padding-top: 24px; }
       .card, .stat { padding: 14px; }
       .queue-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
@@ -296,11 +300,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
 <body>
   <div class="shell">
   <nav class="sidebar" aria-label="Разделы панели">
-    <span class="brand" data-icon="bolt" title="Webhook Scheduler"></span>
-    <a class="nav-link" data-section="overview" href="#overview" aria-current="page"><span class="nav-icon" data-icon="overview"></span>Обзор</a>
-    <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-icon="folder"></span>Проекты</a>
-    <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-icon="clock"></span>Задачи</a>
-    <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-icon="docs"></span>API</a>
+    <span class="brand" data-nav-icon="brand" title="Webhook Scheduler"></span>
+    <a class="nav-link" data-section="overview" href="#overview" aria-current="page"><span class="nav-icon" data-nav-icon="overview"></span>Обзор</a>
+    <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-nav-icon="projects"></span>Проекты</a>
+    <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-nav-icon="jobs"></span>Задачи</a>
+    <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-nav-icon="docs"></span>API</a>
   </nav>
   <main class="container">
     <header class="topbar"><h1 id="section-title">Обзор</h1><button id="refresh-data" type="button" class="secondary">Обновить данные</button></header>
@@ -419,7 +423,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     const icons = {
       bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
-      overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
       folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
       docs: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>',
@@ -436,6 +439,17 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     document.querySelectorAll('[data-icon]').forEach(element => {
       element.innerHTML = actionIcon(element.dataset.icon);
+    });
+
+    const navIcons = {
+      brand: '<path fill="#6555a8" d="M10.4 3.9a1.9 1.9 0 0 1 3.2 0l9 14.5a1.8 1.8 0 0 1-1.5 2.8H2.9a1.8 1.8 0 0 1-1.5-2.8z"/><path fill="#514388" d="M2.9 21.2h18.2a1.8 1.8 0 0 0 1.5-2.8l-1.2-2L3 16l-1.6 2.4a1.8 1.8 0 0 0 1.5 2.8z"/><circle cx="12" cy="14.5" r="3.3" fill="#ffac37"/>',
+      overview: '<path fill="#6756a4" d="M2 14a10 10 0 1 1 20 0v3a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path fill="#493c7c" d="M2 16h20v1a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path fill="#ffad36" d="m10 13 6-4-3 6a2 2 0 1 1-3-2z"/>',
+      projects: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="3" fill="#7160b5"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="3" fill="#ffad36"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="3" fill="#59488f"/><rect x="13" y="13" width="8.5" height="8.5" rx="3" fill="#7160b5"/>',
+      jobs: '<circle cx="12" cy="12" r="9.8" fill="#6756a4"/><path fill="#514388" d="M21.8 12a9.8 9.8 0 0 1-19.6 0 9.8 9.8 0 0 0 19.6 0z"/><path d="M12 6.8v5.5l4 2.3" fill="none" stroke="#ffad36" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="5" r="2.5" fill="#ffad36"/>',
+      docs: '<path fill="#6756a4" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path fill="#ffad36" d="M14 2v4a1 1 0 0 0 1 1h4z"/><path d="m9 11-3 3 3 3m4-6 3 3-3 3" fill="none" stroke="#ffc665" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    };
+    document.querySelectorAll('[data-nav-icon]').forEach(element => {
+      element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + navIcons[element.dataset.navIcon] + '</svg>';
     });
 
     function showSection() {
