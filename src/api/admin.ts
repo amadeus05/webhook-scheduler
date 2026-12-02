@@ -215,6 +215,13 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .project-fields { display: grid; gap: 16px; }
     .project-dialog .field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
     .form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .confirm-dialog { width: min(420px, calc(100% - 28px)); }
+    .confirm-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; margin-bottom: 14px; background: #403351; color: #ffb86c; }
+    .confirm-icon svg { width: 21px; height: 21px; }
+    .confirm-dialog[data-danger] .confirm-icon { background: #4d3048; color: #ff9db9; }
+    .confirm-description { margin: 10px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+    .confirm-description strong { color: var(--text); }
+    .confirm-dialog[data-danger] .confirm-accept { color: #321827; background: #ff91b0; }
     #secret-result { margin-bottom: 18px; }
     @media (max-width: 1180px) {
       .overview-grid, .analytics-bottom { grid-template-columns: minmax(0, 1fr); }
@@ -474,6 +481,17 @@ const ADMIN_HTML = `<!DOCTYPE html>
       </div>
     </header>
     <div id="admin-toast" class="toast" role="alert" hidden></div>
+    <dialog id="confirm-dialog" class="project-dialog confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+      <form method="dialog">
+        <div id="confirm-icon" class="confirm-icon"></div>
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-description" class="confirm-description"><strong id="confirm-project-name"></strong><br><span id="confirm-detail"></span></p>
+        <div class="form-actions">
+          <button type="submit" class="secondary" value="cancel" autofocus>Cancel</button>
+          <button id="confirm-accept" class="confirm-accept" type="submit" value="confirm"></button>
+        </div>
+      </form>
+    </dialog>
 
     <section data-panel="overview" aria-labelledby="section-title">
     <h2 class="overview-title">Stats &amp; Analytics</h2>
@@ -584,6 +602,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
   <script>
     const projectForm = document.getElementById('create-form');
     const projectDialog = document.getElementById('project-dialog');
+    const confirmDialog = document.getElementById('confirm-dialog');
     const projectSubmit = document.getElementById('project-submit');
     const cancelEdit = document.getElementById('cancel-edit');
     const projectStatusFilter = document.getElementById('project-status-filter');
@@ -639,6 +658,33 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     function actionIcon(name) {
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
+    }
+
+    function confirmProjectAction({ name, title, detail, label, icon, danger = false }) {
+      if (confirmDialog.open) return Promise.resolve(false);
+      confirmDialog.toggleAttribute('data-danger', danger);
+      document.getElementById('confirm-icon').innerHTML = actionIcon(icon);
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-project-name').textContent = name;
+      document.getElementById('confirm-detail').textContent = detail;
+      document.getElementById('confirm-accept').textContent = label;
+      return new Promise(resolve => {
+        const events = new AbortController();
+        const finish = accepted => {
+          events.abort();
+          confirmDialog.close();
+          resolve(accepted);
+        };
+        confirmDialog.addEventListener('submit', event => {
+          event.preventDefault();
+          finish(event.submitter?.value === 'confirm');
+        }, { signal: events.signal });
+        confirmDialog.addEventListener('cancel', event => {
+          event.preventDefault();
+          finish(false);
+        }, { signal: events.signal });
+        confirmDialog.showModal();
+      });
     }
 
     const overviewArt = {
@@ -1023,7 +1069,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     async function deleteProject(id, button) {
       const project = projects.find(p => p.id === id);
-      if (!project || !confirm('Delete project “' + project.name + '” and remove all its jobs and delivery history?')) return;
+      if (!project || !await confirmProjectAction({
+        name: project.name, title: 'Delete project?', detail: 'All jobs and delivery history for this project will be permanently deleted.',
+        label: 'Delete project', icon: 'trash', danger: true,
+      })) return;
       button.disabled = true;
       try {
         await api('/admin/api/projects/' + id, { method: 'DELETE' });
@@ -1039,7 +1088,10 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     async function rotateKey(id, button) {
       const name = projects.find(p => p.id === id)?.name;
-      if (!name || !confirm('Rotate the API key for project ' + name + '? The old key will stop working.')) return;
+      if (!name || !await confirmProjectAction({
+        name, title: 'Rotate API key?', detail: 'The current key will stop working immediately.',
+        label: 'Rotate key', icon: 'key',
+      })) return;
       button.disabled = true;
       try {
         const data = await api('/admin/api/projects/' + id + '/rotate-key', { method: 'POST' });
