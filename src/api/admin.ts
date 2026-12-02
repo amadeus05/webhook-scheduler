@@ -120,7 +120,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
     #refresh-data { color: #fff; }
     #new-project, #project-submit { color: #2b1927; }
-    #new-project { height: 34px; padding-inline: 12px; }
+    #new-project { height: 34px; padding-inline: 12px; color: #fff; font-weight: 300; }
     .topbar-controls svg { width: 17px; height: 17px; }
     .overview-title { margin: 0 0 22px; color: #9293a8; font-size: 19px; font-weight: 350; letter-spacing: -0.02em; }
     .stats {
