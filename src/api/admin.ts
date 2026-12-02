@@ -327,9 +327,17 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .table-card th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
     .table-card td, .table-card th { padding: 5px 10px; white-space: nowrap; }
     .table-card .badge, .table-card .tag { margin: 0 3px 0 0; padding-block: 2px; }
-    [data-panel="projects"] tbody td { padding-block: 2px; line-height: 1.15; }
-    [data-panel="projects"] .icon-button { width: 27px; height: 27px; flex-basis: 27px; }
-    [data-panel="projects"] .icon-button svg { width: 14px; height: 14px; }
+    [data-panel="projects"] .table-card { border: 0; padding: 18px 20px 4px; }
+    [data-panel="projects"] th { padding-block: 10px; border-bottom: 0; }
+    [data-panel="projects"] tbody td { padding-block: 10px; border-bottom: 0; }
+    [data-panel="projects"] tbody tr:nth-child(odd) { background: #292b43; }
+    [data-panel="projects"] tbody tr:hover { background: #2e304a; }
+    [data-panel="projects"] tbody td:first-child { border-radius: 8px 0 0 8px; }
+    [data-panel="projects"] tbody td:last-child { border-radius: 0 8px 8px 0; }
+    [data-panel="projects"] .actions .secondary { border-color: transparent; background: #343650; }
+    [data-panel="projects"] .actions .secondary:hover { background: #42395c; }
+    [data-panel="projects"] .actions .danger { border-color: transparent; }
+    [data-panel="projects"] .pagination { border-top: 0; padding-top: 14px; }
     .pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 12px; flex: none; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12px; }
     .pagination-pages, .pagination-numbers, .pagination-size { display: flex; align-items: center; gap: 4px; }
     .pagination-size { justify-self: end; gap: 7px; }
@@ -347,6 +355,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .shell:has(.table-panel:not([hidden])) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
       .container:has(.table-panel:not([hidden])) { height: auto; min-height: 0; padding-block: 12px; }
       .table-card { padding-inline: 10px; }
+      [data-panel="projects"] .table-card { padding-inline: 10px; }
     }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
