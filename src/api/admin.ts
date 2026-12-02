@@ -71,7 +71,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .nav-link { position: relative; }
     .nav-link:hover, .nav-link[aria-current] { background: #302b49; color: var(--text); }
     .nav-link[aria-current]::before { content: ''; position: absolute; left: -8px; top: 20%; bottom: 20%; width: 3px; border-radius: 0 4px 4px 0; background: #ffad36; }
-    .nav-logout { margin-top: auto; height: auto; background: transparent; font-family: inherit; font-weight: 400; }
     .container { width: 100%; max-width: 1480px; min-width: 0; margin: 0 auto; padding: 44px clamp(18px, 4vw, 60px); font-family: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', sans-serif; }
     .topbar {
       display: flex;
@@ -214,7 +213,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar { height: auto; z-index: 1; flex-direction: row; gap: 4px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--border); }
       .brand { display: none; }
-      .nav-logout { margin-top: 0; }
       .nav-link[aria-current]::before { left: 33%; right: 33%; top: auto; bottom: 0; width: auto; height: 2px; border-radius: 4px 4px 0 0; }
       .container { padding-top: 24px; }
       .card, .stat { padding: 14px; }
@@ -417,7 +415,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <a class="nav-link" data-section="projects" href="#projects"><span class="nav-icon" data-nav-icon="projects"></span>Проекты</a>
     <a class="nav-link" data-section="jobs" href="#jobs"><span class="nav-icon" data-nav-icon="jobs"></span>Задачи</a>
     <a class="nav-link" href="/admin/docs"><span class="nav-icon" data-nav-icon="docs"></span>API</a>
-    <button class="nav-link nav-logout" id="admin-logout" type="button"><span class="nav-icon" data-nav-icon="logout"></span>Выйти</button>
   </nav>
   <main class="container">
     <header class="topbar">
@@ -646,7 +643,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
       projects: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="3" fill="#7160b5"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="3" fill="#ffad36"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="3" fill="#59488f"/><rect x="13" y="13" width="8.5" height="8.5" rx="3" fill="#7160b5"/>',
       jobs: '<circle cx="12" cy="12" r="9.8" fill="#6756a4"/><path fill="#514388" d="M21.8 12a9.8 9.8 0 0 1-19.6 0 9.8 9.8 0 0 0 19.6 0z"/><path d="M12 6.8v5.5l4 2.3" fill="none" stroke="#ffad36" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="5" r="2.5" fill="#ffad36"/>',
       docs: '<path fill="#6756a4" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path fill="#ffad36" d="M14 2v4a1 1 0 0 0 1 1h4z"/><path d="m9 11-3 3 3 3m4-6 3 3-3 3" fill="none" stroke="#ffc665" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-      logout: '<path d="M7.2 6.2a7.5 7.5 0 1 0 9.6 0" fill="none" stroke="#8871c8" stroke-width="2.5" stroke-linecap="round"/><path d="M12 3v8" stroke="#ffad36" stroke-width="2.5" stroke-linecap="round"/>',
     };
     document.querySelectorAll('[data-nav-icon]').forEach(element => {
       element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + navIcons[element.dataset.navIcon] + '</svg>';
@@ -710,7 +706,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
 
     async function api(url, opts) {
       const res = await fetch(url, opts);
-      if (res.status === 401) location.reload();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
       return data;
@@ -1011,79 +1006,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
 
     document.getElementById('refresh-data').addEventListener('click', refreshDashboard);
-    document.getElementById('admin-logout').addEventListener('click', async event => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      try {
-        const response = await fetch('/admin/logout', { method: 'POST' });
-        if (!response.ok) throw new Error('Не удалось выйти. Попробуй ещё раз.');
-        location.replace('/admin');
-      } catch (error) {
-        document.getElementById('load-error').textContent = error.message;
-        button.disabled = false;
-      }
-    });
-    window.addEventListener('pageshow', event => {
-      if (event.persisted) location.reload();
-    });
     window.addEventListener('hashchange', refreshAnalyticsIfVisible);
     refreshDashboard();
-  </script>
-</body>
-</html>`;
-
-const LOGIN_HTML = `<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вход · Webhook Scheduler</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { color-scheme: dark; margin: 0; min-height: 100dvh; display: grid; place-items: center; background: linear-gradient(142deg, #1a1b2d 42%, #22233a); color: #f4f2ff; font: 14px 'Segoe UI', sans-serif; }
-    form { width: min(380px, calc(100vw - 32px)); background: #25263e; border: 1px solid #393b55; border-radius: 18px; padding: 26px; }
-    h1 { margin: 0 0 22px; font-size: 24px; font-weight: 550; }
-    label { display: block; color: #b9b9cf; margin: 12px 0 6px; }
-    input, button { width: 100%; min-height: 41px; padding: 0 12px; border-radius: 8px; font: inherit; }
-    input { background: #1b1c30; color: #f4f2ff; border: 1px solid #454664; }
-    input:focus-visible, button:focus-visible { outline: 2px solid #a08bdc; outline-offset: 2px; }
-    button { border: 0; margin-top: 18px; background: linear-gradient(135deg, #fb967a, #ff795f); color: #24182a; cursor: pointer; font-weight: 600; }
-    button:disabled { opacity: .65; cursor: wait; }
-    #login-error { margin: 0; color: #ff9bbf; }
-    #login-error:not(:empty) { margin-top: 12px; }
-  </style>
-</head>
-<body>
-  <form method="post" action="/admin/login">
-    <h1>Вход в панель</h1>
-    <label for="username">Логин</label><input id="username" name="username" autocomplete="username" required autofocus>
-    <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-    <p id="login-error" role="alert"></p>
-    <button type="submit">Войти</button>
-  </form>
-  <script>
-    document.querySelector('form').addEventListener('submit', async event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const button = form.querySelector('button');
-      const error = document.getElementById('login-error');
-      button.disabled = true;
-      error.textContent = '';
-      try {
-        const response = await fetch(form.action, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.fromEntries(new FormData(form))),
-        });
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          throw new Error(data.error || 'Не удалось войти');
-        }
-        location.reload();
-      } catch (err) {
-        error.textContent = err.message;
-        button.disabled = false;
-      }
-    });
   </script>
 </body>
 </html>`;
@@ -1346,95 +1270,48 @@ export function registerAdminRoutes(
   config: AppConfig,
   worker: Pick<DeliveryWorker, 'notifyNewJob'>
 ): void {
-  const sessions = new Map<string, number>();
-  const sessionLifetimeSeconds = 8 * 60 * 60;
-
-  function validCredentials(username: unknown, password: unknown): boolean {
-    return typeof username === 'string' && typeof password === 'string' && !!config.adminPassword &&
-      timingSafeEqualStr(username, config.adminUser) && timingSafeEqualStr(password, config.adminPassword);
-  }
-
-  function sessionToken(request: FastifyRequest): string | undefined {
-    const token = request.headers.cookie?.match(/(?:^|;\s*)scheduler_admin=([a-f0-9]{64})(?=;|$)/)?.[1];
-    if (!token) return;
-    const expiresAt = sessions.get(token);
-    if (expiresAt && expiresAt > Date.now()) return token;
-    sessions.delete(token);
-  }
-
-  function setSessionCookie(request: FastifyRequest, reply: FastifyReply, token = ''): void {
-    const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(request.hostname);
-    const secure = !local || request.protocol === 'https';
-    reply.header('Set-Cookie', `scheduler_admin=${token}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${token ? sessionLifetimeSeconds : 0}${secure ? '; Secure' : ''}`);
-  }
-
-  function isSameOrigin(request: FastifyRequest): boolean {
-    const site = request.headers['sec-fetch-site'];
-    const origin = request.headers.origin;
-    return (!site || site === 'same-origin') &&
-      (!origin || origin === `https://${request.host}` || origin === `http://${request.host}`);
-  }
-
   async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-    reply.header('Cache-Control', 'no-store');
     if (!config.adminPassword) {
       await reply.code(503).send({ error: 'Admin panel is disabled (ADMIN_PASSWORD not set)' });
       return;
     }
-    if (sessionToken(request)) {
-      if (['GET', 'HEAD'].includes(request.method) || isSameOrigin(request)) return;
-      await reply.code(403).send({ error: 'Forbidden' });
+
+    const auth = request.headers.authorization;
+    if (!auth || !auth.startsWith('Basic ')) {
+      await reply
+        .code(401)
+        .header('WWW-Authenticate', 'Basic realm="schedule-ms Admin"')
+        .send({ error: 'Unauthorized' });
       return;
     }
-    const auth = request.headers.authorization;
-    if (auth?.startsWith('Basic ')) {
-      const decoded = Buffer.from(auth.slice(6), 'base64').toString('utf8');
-      const separator = decoded.indexOf(':');
-      if (separator >= 0 && validCredentials(decoded.slice(0, separator), decoded.slice(separator + 1))) return;
+
+    const decoded = Buffer.from(auth.slice('Basic '.length).trim(), 'base64').toString('utf8');
+    const sepIdx = decoded.indexOf(':');
+    if (sepIdx === -1) {
+      await reply
+        .code(401)
+        .header('WWW-Authenticate', 'Basic realm="schedule-ms Admin"')
+        .send({ error: 'Unauthorized' });
+      return;
     }
-    await reply.code(401).send({ error: 'Unauthorized' });
+
+    const user = decoded.slice(0, sepIdx);
+    const pass = decoded.slice(sepIdx + 1);
+    if (!timingSafeEqualStr(user, config.adminUser) || !timingSafeEqualStr(pass, config.adminPassword)) {
+      await reply
+        .code(401)
+        .header('WWW-Authenticate', 'Basic realm="schedule-ms Admin"')
+        .send({ error: 'Unauthorized' });
+      return;
+    }
   }
 
-  function sendAdminPage(request: FastifyRequest, reply: FastifyReply, html: string): FastifyReply {
-    reply.header('Cache-Control', 'no-store');
-    if (!config.adminPassword) return reply.code(503).send({ error: 'Admin panel is disabled (ADMIN_PASSWORD not set)' });
-    return reply.type('text/html; charset=utf-8').send(sessionToken(request) ? html : LOGIN_HTML);
-  }
-
-  app.get('/admin', (request, reply) => sendAdminPage(request, reply, ADMIN_HTML));
-  app.get('/admin/docs', (request, reply) => sendAdminPage(request, reply, DOCS_HTML));
-
-  app.post('/admin/login', { bodyLimit: 4 * 1024 }, async (request, reply) => {
-    reply.header('Cache-Control', 'no-store');
-    if (!config.adminPassword) return reply.code(503).send({ error: 'Панель выключена' });
-    if (!isSameOrigin(request)) return reply.code(403).send({ error: 'Forbidden' });
-    const body = request.body as { username?: unknown; password?: unknown } | undefined;
-    if (!validCredentials(body?.username, body?.password)) {
-      return reply.code(401).send({ error: 'Неверный логин или пароль' });
-    }
-    const current = sessionToken(request);
-    if (current) sessions.delete(current);
-    const now = Date.now();
-    for (const [token, expiresAt] of sessions) {
-      if (expiresAt <= now) sessions.delete(token);
-    }
-    if (sessions.size >= 256) {
-      const oldest = sessions.keys().next().value;
-      if (oldest) sessions.delete(oldest);
-    }
-    const token = crypto.randomBytes(32).toString('hex');
-    sessions.set(token, now + sessionLifetimeSeconds * 1000);
-    setSessionCookie(request, reply, token);
-    return reply.code(204).send();
+  app.get('/admin', { preHandler: requireAdmin }, async (_req, reply) => {
+    return reply.type('text/html; charset=utf-8').send(ADMIN_HTML);
   });
 
-  app.post('/admin/logout', async (request, reply) => {
-    reply.header('Cache-Control', 'no-store');
-    if (!isSameOrigin(request)) return reply.code(403).send({ error: 'Forbidden' });
-    const token = sessionToken(request);
-    if (token) sessions.delete(token);
-    setSessionCookie(request, reply);
-    return reply.code(204).send();
+  app.get('/admin/docs', { preHandler: requireAdmin }, async (_req, reply) => {
+    return reply.type('text/html; charset=utf-8').send(DOCS_HTML);
   });
 
   app.get('/admin/api/projects', { preHandler: requireAdmin }, async () => {
