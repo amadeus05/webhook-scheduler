@@ -13,6 +13,21 @@ function timingSafeEqualStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function paginationMarkup(id: 'projects' | 'jobs', label: string): string {
+  return `<nav class="pagination" aria-label="${label}">
+    <span id="${id}-page" class="muted" aria-live="polite"></span>
+    <div class="pagination-pages">
+      <button id="${id}-prev" type="button" aria-label="Предыдущая страница" title="Предыдущая страница" disabled>‹</button>
+      <div id="${id}-page-numbers" class="pagination-numbers"></div>
+      <button id="${id}-next" type="button" aria-label="Следующая страница" title="Следующая страница" disabled>›</button>
+    </div>
+    <div class="pagination-size">
+      <label for="${id}-limit">Строк на странице</label>
+      <select id="${id}-limit"><option>10</option><option>25</option><option>50</option><option>100</option></select>
+    </div>
+  </nav>`;
+}
+
 const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -77,7 +92,8 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .topbar-controls select { min-width: 145px; height: 36px; padding: 0 10px; border: 1px solid #2a2a43; border-radius: 8px; background: #18192b; color: #bbbcd2; font: inherit; font-size: 12px; }
     .topbar-controls button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
     #refresh-data { color: #fff; }
-    #new-project, #project-submit { background: linear-gradient(135deg, #ffb13e, #f68b29); }
+    #new-project, #project-submit { color: #2b1927; }
+    #new-project { height: 34px; padding-inline: 12px; }
     .topbar-controls svg { width: 17px; height: 17px; }
     .overview-title { margin: 0 0 22px; color: #a1a1ba; font-size: 19px; font-weight: 400; }
     .stats {
@@ -300,17 +316,20 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .icon-button svg { width: 16px; height: 16px; }
     .icon-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-    .container:has(#jobs-panel:not([hidden])) { height: 100dvh; display: flex; flex-direction: column; padding-block: 26px 20px; }
-    .container:has(#jobs-panel:not([hidden])) .topbar { flex: none; margin-bottom: 16px; }
-    #load-error:empty, #jobs-error:empty { display: none; }
-    #jobs-panel:not([hidden]), .jobs-card { display: flex; flex-direction: column; min-height: 0; }
-    .jobs-card { margin-bottom: 0; padding: 14px 18px 0; }
-    .jobs-card .card-header { margin-bottom: 10px; flex-wrap: wrap; gap: 5px 14px; }
+    .container:has(.table-panel:not([hidden])) { height: 100dvh; display: flex; flex-direction: column; padding-block: 26px 20px; }
+    .container:has(.table-panel:not([hidden])) .topbar { flex: none; margin-bottom: 16px; }
+    #load-error:empty, #jobs-error:empty, #project-error:empty { display: none; }
+    .table-panel:not([hidden]), .table-card { display: flex; flex-direction: column; min-height: 0; }
+    .table-card { margin-bottom: 0; padding: 14px 18px 0; }
+    .table-card .card-header { margin-bottom: 10px; flex-wrap: wrap; gap: 5px 14px; }
     #jobs-fixture-notice { margin: 0; font-size: 12px; }
-    .jobs-table-wrap { overflow: auto; }
-    .jobs-card th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
-    .jobs-card td, .jobs-card th { padding: 5px 10px; white-space: nowrap; }
-    .jobs-card .badge, .jobs-card .tag { margin: 0; padding-block: 2px; }
+    .table-card .table-wrap { overflow: auto; }
+    .table-card th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+    .table-card td, .table-card th { padding: 5px 10px; white-space: nowrap; }
+    .table-card .badge, .table-card .tag { margin: 0 3px 0 0; padding-block: 2px; }
+    [data-panel="projects"] tbody td { padding-block: 2px; line-height: 1.15; }
+    [data-panel="projects"] .icon-button { width: 27px; height: 27px; flex-basis: 27px; }
+    [data-panel="projects"] .icon-button svg { width: 14px; height: 14px; }
     .pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 12px; flex: none; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12px; }
     .pagination-pages, .pagination-numbers, .pagination-size { display: flex; align-items: center; gap: 4px; }
     .pagination-size { justify-self: end; gap: 7px; }
@@ -325,9 +344,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
       .pagination-pages { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
     }
     @media (max-width: 580px) {
-      .shell:has(#jobs-panel:not([hidden])) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
-      .container:has(#jobs-panel:not([hidden])) { height: auto; min-height: 0; padding-block: 12px; }
-      .jobs-card { padding-inline: 10px; }
+      .shell:has(.table-panel:not([hidden])) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+      .container:has(.table-panel:not([hidden])) { height: auto; min-height: 0; padding-block: 12px; }
+      .table-card { padding-inline: 10px; }
     }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .muted { color: var(--muted); }
@@ -373,7 +392,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
     </section>
 
-    <section data-panel="projects" aria-labelledby="section-title" hidden>
+    <section class="table-panel" data-panel="projects" aria-labelledby="section-title" hidden>
     <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-form-title">
       <div class="card-header"><h2 id="project-form-title">Новый проект</h2></div>
       <form id="create-form">
@@ -400,11 +419,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
       </form>
     </dialog>
 
-    <div class="card">
+    <div class="card table-card">
       <div class="card-header"><h2>Список проектов</h2><button type="button" id="new-project">Новый проект</button></div>
       <div id="secret-result" class="secret-box" style="display:none;"></div>
       <div id="project-error" class="error" role="alert"></div>
-      <div class="table-wrap">
+      <div id="projects-table-wrap" class="table-wrap" tabindex="0" aria-label="Таблица проектов">
         <table>
           <thead>
             <tr>
@@ -419,13 +438,14 @@ const ADMIN_HTML = `<!DOCTYPE html>
           <tbody id="projects-body"></tbody>
         </table>
       </div>
+      ${paginationMarkup('projects', 'Страницы проектов')}
     </div>
 
     </section>
-    <section id="jobs-panel" data-panel="jobs" aria-labelledby="section-title" hidden>
-    <div class="card jobs-card">
+    <section class="table-panel" data-panel="jobs" aria-labelledby="section-title" hidden>
+    <div class="card table-card">
       <div class="card-header"><h2>Последние задачи</h2><p id="jobs-fixture-notice" class="muted" hidden>Предпросмотр · 100 тестовых задач</p></div>
-      <div id="jobs-table-wrap" class="table-wrap jobs-table-wrap" tabindex="0" aria-label="Таблица задач">
+      <div id="jobs-table-wrap" class="table-wrap" tabindex="0" aria-label="Таблица задач">
         <table>
           <thead>
             <tr>
@@ -440,18 +460,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
           <tbody id="jobs-body"></tbody>
         </table>
       </div>
-      <nav class="pagination" aria-label="Страницы задач">
-        <span id="jobs-page" class="muted" aria-live="polite"></span>
-        <div class="pagination-pages">
-          <button id="jobs-prev" type="button" aria-label="Предыдущая страница" title="Предыдущая страница" disabled>‹</button>
-          <div id="jobs-page-numbers" class="pagination-numbers"></div>
-          <button id="jobs-next" type="button" aria-label="Следующая страница" title="Следующая страница" disabled>›</button>
-        </div>
-        <div class="pagination-size">
-          <label for="jobs-limit">Строк на странице</label>
-          <select id="jobs-limit"><option>10</option><option>25</option><option>50</option><option>100</option></select>
-        </div>
-      </nav>
+      ${paginationMarkup('jobs', 'Страницы задач')}
       <div id="jobs-error" class="error" role="alert"></div>
     </div>
     </section>
@@ -464,6 +473,11 @@ const ADMIN_HTML = `<!DOCTYPE html>
     const projectSubmit = document.getElementById('project-submit');
     const cancelEdit = document.getElementById('cancel-edit');
     const projectStatusFilter = document.getElementById('project-status-filter');
+    const projectsLimit = document.getElementById('projects-limit');
+    const projectsPrev = document.getElementById('projects-prev');
+    const projectsNext = document.getElementById('projects-next');
+    const projectsPageNumbers = document.getElementById('projects-page-numbers');
+    let projectsPage = 1;
     let editingId = null;
     let projects = [];
     const jobsLimit = document.getElementById('jobs-limit');
@@ -603,11 +617,15 @@ const ADMIN_HTML = `<!DOCTYPE html>
       renderProjects();
     }
 
-    function renderProjects() {
+    function renderProjects(page = projectsPage) {
       const status = projectStatusFilter.value;
       const visibleProjects = projects.filter(p => status === 'all' || p.enabled === (status === 'active'));
+      const limit = Number(projectsLimit.value);
+      const lastPage = Math.max(1, Math.ceil(visibleProjects.length / limit));
+      projectsPage = Math.min(page, lastPage);
+      const offset = (projectsPage - 1) * limit;
       const tbody = document.getElementById('projects-body');
-      tbody.innerHTML = visibleProjects.map(p => \`
+      tbody.innerHTML = visibleProjects.slice(offset, offset + limit).map(p => \`
         <tr>
           <td>
             <strong>\${escapeHtml(p.name)}</strong>
@@ -627,23 +645,37 @@ const ADMIN_HTML = `<!DOCTYPE html>
           </td>
         </tr>
       \`).join('') || '<tr><td colspan="6" class="muted">' + (status === 'all' ? 'Проектов пока нет' : 'Нет проектов с выбранным статусом') + '</td></tr>';
+      renderPageButtons(projectsPageNumbers, projectsPrev, projectsNext, projectsPage, lastPage);
+      document.getElementById('projects-page').textContent = pageRange(projectsPage, limit, visibleProjects.length, '0 проектов');
+      document.getElementById('projects-table-wrap').scrollTop = 0;
     }
 
-    projectStatusFilter.addEventListener('change', renderProjects);
+    projectStatusFilter.addEventListener('change', () => renderProjects(1));
+    projectsLimit.addEventListener('change', () => renderProjects(1));
+    projectsPrev.addEventListener('click', () => renderProjects(projectsPage - 1));
+    projectsNext.addEventListener('click', () => renderProjects(projectsPage + 1));
+    projectsPageNumbers.addEventListener('click', event => {
+      const button = event.target.closest('button[data-page]');
+      if (button && Number(button.dataset.page) !== projectsPage) renderProjects(Number(button.dataset.page));
+    });
 
-    function renderJobPages(page, lastPage) {
+    function pageRange(page, limit, total, emptyLabel) {
+      return total ? ((page - 1) * limit + 1) + '–' + Math.min(page * limit, total) + ' из ' + total : emptyLabel;
+    }
+
+    function renderPageButtons(numbers, prev, next, page, lastPage) {
       const pages = lastPage <= 7
         ? Array.from({ length: lastPage }, (_, i) => i + 1)
         : [...new Set([1, ...Array.from({ length: 5 }, (_, i) => Math.min(Math.max(page - 2, 2), lastPage - 5) + i), lastPage])];
-      const restoreFocus = jobsPageNumbers.contains(document.activeElement);
-      jobsPageNumbers.innerHTML = pages.map((number, i) => {
+      const restoreFocus = numbers.contains(document.activeElement);
+      numbers.innerHTML = pages.map((number, i) => {
         const gap = i > 0 && number - pages[i - 1] > 1 ? '<span class="pagination-gap" aria-hidden="true">…</span>' : '';
         return gap + '<button type="button" data-page="' + number + '" aria-label="Страница ' + number + '"' +
           (number === page ? ' aria-current="page"' : '') + '>' + number + '</button>';
       }).join('');
-      if (restoreFocus) jobsPageNumbers.querySelector('[aria-current]').focus();
-      jobsPrev.disabled = page <= 1;
-      jobsNext.disabled = page >= lastPage;
+      if (restoreFocus) numbers.querySelector('[aria-current]').focus();
+      prev.disabled = page <= 1;
+      next.disabled = page >= lastPage;
     }
 
     async function loadJobs(page = jobsPage) {
@@ -663,14 +695,12 @@ const ADMIN_HTML = `<!DOCTYPE html>
         if (page > lastPage) return loadJobs(lastPage);
         jobsPage = page;
         jobsLastPage = lastPage;
-        renderJobPages(page, lastPage);
-        const first = data.total ? (page - 1) * limit + 1 : 0;
-        const last = Math.min(page * limit, data.total);
-        document.getElementById('jobs-page').textContent = data.total ? first + '–' + last + ' из ' + data.total : '0 задач';
+        renderPageButtons(jobsPageNumbers, jobsPrev, jobsNext, page, lastPage);
+        document.getElementById('jobs-page').textContent = pageRange(page, limit, data.total, '0 задач');
       } catch (err) {
         if (request === jobsRequest) {
           error.textContent = err.message;
-          renderJobPages(jobsPage, jobsLastPage);
+          renderPageButtons(jobsPageNumbers, jobsPrev, jobsNext, jobsPage, jobsLastPage);
         }
         return;
       } finally {
