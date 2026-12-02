@@ -375,12 +375,15 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .table-card td, .table-card th { padding: 5px 10px; white-space: nowrap; }
     .table-card .badge, .table-card .tag { margin: 0 3px 0 0; padding-block: 2px; }
     [data-panel="projects"] .table-card { border: 0; padding: 18px 20px 4px; }
-    [data-panel="projects"] th { padding-block: 10px; border-bottom: 0; }
-    [data-panel="projects"] tbody td { padding-block: 10px; border-bottom: 0; }
-    [data-panel="projects"] tbody tr:nth-child(odd) { background: #292b43; }
-    [data-panel="projects"] tbody tr:hover { background: #2e304a; }
-    [data-panel="projects"] tbody td:first-child { border-radius: 8px 0 0 8px; }
-    [data-panel="projects"] tbody td:last-child { border-radius: 0 8px 8px 0; }
+    .table-card th { padding-block: 10px; border-bottom: 0; }
+    .table-card tbody td { padding-block: 10px; border-bottom: 0; }
+    .table-card tbody tr:nth-child(odd) { background: #292b43; }
+    .table-card tbody tr:hover { background: #2e304a; }
+    .table-card tbody td:first-child { border-radius: 8px 0 0 8px; }
+    .table-card tbody td:last-child { border-radius: 0 8px 8px 0; }
+    @media (max-height: 700px) {
+      [data-panel="jobs"] .table-card tbody td { padding-block: 5px; }
+    }
     [data-panel="projects"] .actions .secondary { border-color: transparent; background: #343650; }
     [data-panel="projects"] .actions .secondary:hover { background: #42395c; }
     [data-panel="projects"] .actions .danger { border-color: transparent; }
