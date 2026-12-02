@@ -377,6 +377,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <section id="jobs" data-panel aria-labelledby="section-title" hidden>
     <div class="card">
       <div class="card-header"><h2>Последние задачи</h2></div>
+      <p id="jobs-fixture-notice" class="muted" hidden>Предпросмотр · 100 тестовых задач</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -420,6 +421,22 @@ const ADMIN_HTML = `<!DOCTYPE html>
     let jobsPage = 1;
     let jobsLastPage = 1;
     let jobsRequest = 0;
+    const fixtureJobs = new URLSearchParams(location.search).get('fixtures') === 'jobs'
+      ? Array.from({ length: 100 }, (_, index) => {
+          const project = ['Steply', 'Deep Memorise', 'Daily Digest'][index % 3];
+          const status = ['pending', 'delivered', 'delivered', 'running', 'failed', 'cancelled', 'delivered'][index % 7];
+          return {
+            id: (index + 1).toString(16).padStart(8, '0') + '-0000-4000-8000-000000000000',
+            project_name: project,
+            type: ['steply.timer', 'memory.reminder', 'digest.send'][index % 3],
+            status,
+            attempt_count: { pending: 0, delivered: 1, running: 2, failed: 5, cancelled: 0 }[status],
+            max_attempts: 5,
+            run_at: new Date(Date.now() - index * 420000).toISOString(),
+          };
+        })
+      : null;
+    document.getElementById('jobs-fixture-notice').hidden = !fixtureJobs;
 
     const icons = {
       bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
@@ -559,7 +576,9 @@ const ADMIN_HTML = `<!DOCTYPE html>
       jobsPrev.disabled = jobsNext.disabled = true;
       let data;
       try {
-        data = await api('/admin/api/jobs?page=' + page + '&limit=' + limit);
+        data = fixtureJobs
+          ? { jobs: fixtureJobs.slice((page - 1) * limit, page * limit), total: fixtureJobs.length }
+          : await api('/admin/api/jobs?page=' + page + '&limit=' + limit);
         if (request !== jobsRequest) return;
         const lastPage = Math.max(1, Math.ceil(data.total / limit));
         if (page > lastPage) return loadJobs(lastPage);
