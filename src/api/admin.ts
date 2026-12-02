@@ -417,6 +417,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     .table-panel:not([hidden]), .table-card { display: flex; flex-direction: column; min-height: 0; }
     .table-card { margin-bottom: 0; padding: 14px 18px 0; }
     .table-card .card-header { margin-bottom: 10px; flex-wrap: wrap; gap: 5px 14px; }
+    .table-card :is(h2, th, td strong, .badge, .pagination button) { font-weight: 300; }
     #jobs-fixture-notice { margin: 0; font-size: 12px; }
     .table-card .table-wrap { overflow: auto; }
     .table-card th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
